@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>follow_trajectory</name>
+  <version>1.0.0</version>
+  <description>
+    Follow the timed inspection trajectory supplied as CSV. The mission climbs,
+    transits to the first trajectory point, flies the full trajectory with ENU
+    velocity setpoints, returns home, lands and writes a CSV recording of the
+    reference, the Gazebo/PX4 position and the tracking error.
+  </description>
+  <maintainer email="dotfly0@gmail.com">Farmevo Engineering</maintainer>
+  <license>Proprietary</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>geometry_msgs</depend>
+  <depend>psdk_interfaces</depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

@@ -1,0 +1,3 @@
+# Flight recordings and analysis output are data, not source.
+records/*
+!records/.gitkeep

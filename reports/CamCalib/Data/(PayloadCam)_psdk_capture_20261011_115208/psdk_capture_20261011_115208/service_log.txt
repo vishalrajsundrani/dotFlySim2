@@ -1,0 +1,383 @@
+--- ros2 service call /wrapper/psdk_ros2/camera_setup_streaming psdk_interfaces/srv/CameraSetupStreaming {payload_index: 3, camera_source: 0, start_stop: true, decoded_output: true} (rc=0)
+waiting for service to become available...
+requester: making request: psdk_interfaces.srv.CameraSetupStreaming_Request(payload_index=3, camera_source=0, start_stop=True, decoded_output=True)
+
+response:
+psdk_interfaces.srv.CameraSetupStreaming_Response(success=True)
+Job 01 [CAMERA p3 s0] Streaming started. Taking 50 shots at 2 Hz...
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	c18298d5e6d290459ba872f8ed457553fe147677
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_01.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	9aaaaaef18a83f6a47d7be740f58fcf6b5d217ec
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_02.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	2c5350369aa1d6d840f11bae47f07a7af52a201c
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_03.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	ec2f4cd7b14295d6aa623a1896a4d7aceabb95bf
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_04.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	3c555b6e4964c2e2ebfa558c6ec120faa49d59e0
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_05.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	6d424db3fc3473057452475de0217f6c29b7c9f0
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_06.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	0e28cabb55592aaefd95b2be4f3a5d0ace2c44b2
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_07.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	b7124bd111a4c794b171cc0fb3436c6dec26917c
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_08.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	e6a6130c3ecc8996128787cfc70bfa952a0f7223
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_09.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	053eb81d92e93d34f90fe6a29f328d2a09042e23
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_10.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	53c268468fee9a4b024de1e3495b718149466e78
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_11.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	61ac103a43d8271704636764981bde049602b400
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_12.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	2693ab9b1ff8f878ef0eb94048a8ca73d96992d2
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_13.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	db08f26399b423a89b15fc92d55f45b4d482abed
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_14.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	8da99fcb63bc92ef4ca79f73b24ef1eaea87c671
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_15.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	03cade3a2c1b31eb654c3288034e6736302d2701
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_16.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	2496a7c2a8bee73fd7815f23ef8181c2b2cf6c26
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_17.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	7fa394251f0d6c74f18ef0add077cecce48dce39
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_18.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	a1575df4d14ccbbc886be1c85005d028c9ba3908
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_19.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	2772b6a7032b276b6eba6500783f6a7517046a23
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_20.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	77ed597c6cde2dcc8c5cad0497c9f36442d3f6c3
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_21.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	5d0232c6f4cecd6f3fb995ffc51f697fb9d92f2a
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_22.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	229db1c451fb440136bb0742340df2b581be7bd9
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_23.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	89db0b9ac941b9decea216377341ba8f7a4045d2
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_24.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	aa1b747af86d9fad197a988afa3e803dd37cff1d
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_25.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	67c64d182469bfb9d9faf7722e55428d3c4e9aaa
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_26.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	6cfcdc0e7c8a0dd2ae14e46991af7ae65941703a
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_27.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	7335243a0be6f002ed3a93005b28ddb18350d8f0
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_28.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	38566517a821e173c8b081c13ff22aef48aed039
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_29.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	2a16ce6beea26572534f62cbc81fe275bc69f5eb
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_30.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	c0e00da4785d54f7e50c50cbe480d1451a27c328
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_31.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	11867a67809a0ffce26e73a07d675091f3aa6aec
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_32.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	64f3d5236567faebe341d46a490242997c15ada0
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_33.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	b83799389d9d7b627354d62c89165685f8383041
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_34.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	aa620ad6708df4478e0ddfa4637186aea3220ce4
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_35.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	d1680154d74975c6ee317cd96e05a5376b6eaa2a
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_36.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	9e18e49f0f4ef9064ad8739c3cbc958eed41d604
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_37.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	c589e048e3a316d19f8dbc56271db9b91cc71b32
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_38.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	128de14d44e5473ffa56c672ed28051620ce035c
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_39.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	22743c270bf24ac763cae56a8d00e5cd04b8e7ff
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_40.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	2dcab3c350e4b819a7be2831b68cff0c23badff6
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_41.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	a533c5e9a838019f9f95a4a5cb5fb65fc2763be4
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_42.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	38f6b45713515d4939260ea0b3a6ec8baa31c2c8
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_43.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	a699857921d4e326149a03065129357fd407d915
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_44.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	1f53e15f70ec0ba019e95dbfb5bc05d3283fcbfd
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_45.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	c352c71a0f794766dda51449b9a07d50d29c8216
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_46.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	69b122e45e8942a519da231fcf527adf4ba61016
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_47.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	c4528f4489939f77c221a187c587458772afa2e5
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_48.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	a288f4cf6f970b324169437ea3931a9320569719
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_49.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	d654e3d9e25c9e5d78c65785f2a4f1a5b98251fa
+   [OK] main_camera_stream -> 01_cam_p3_s0_main_50.ppm
+Job 01 [CAMERA p3 s0] Completed 50 shots.
+--- ros2 service call /wrapper/psdk_ros2/camera_setup_streaming psdk_interfaces/srv/CameraSetupStreaming {payload_index: 3, camera_source: 0, start_stop: false, decoded_output: true} (rc=0)
+waiting for service to become available...
+requester: making request: psdk_interfaces.srv.CameraSetupStreaming_Request(payload_index=3, camera_source=0, start_stop=False, decoded_output=True)
+
+response:
+psdk_interfaces.srv.CameraSetupStreaming_Response(success=True)
+--- ros2 service call /wrapper/psdk_ros2/camera_setup_streaming psdk_interfaces/srv/CameraSetupStreaming {payload_index: 3, camera_source: 1, start_stop: true, decoded_output: true} (rc=0)
+waiting for service to become available...
+requester: making request: psdk_interfaces.srv.CameraSetupStreaming_Request(payload_index=3, camera_source=1, start_stop=True, decoded_output=True)
+
+response:
+psdk_interfaces.srv.CameraSetupStreaming_Response(success=True)
+Job 02 [CAMERA p3 s1] Streaming started. Taking 50 shots at 2 Hz...
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	79716bee67b7f7103abad2f29f768d8a0967ce0a
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_01.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	3c6271df4fbfff114e373fe086b8752e92bf4125
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_02.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	32cea72d5cd23438c2d5bdb591cbbf9ae9809ce5
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_03.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	0d88b11512ad9e9b37cc6991fa38352f4a86097b
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_04.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	451edf31f5095f39b8e82df23a4bbf82e4874383
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_05.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	52f043ac6581591f2057b0381f366ae7c47876f0
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_06.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	6380d7cd7bddf7120241aa67397b7260583f7e6f
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_07.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	d50290996ccc3b7fc9ff0faee703ffe7e64ad61a
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_08.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	984f69f1a39339c0504be35d41e2e8e6df8d2029
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_09.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	da93dfe2dd840db75ee18723977257e623f5d622
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_10.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	ed8fb7831f21d05c324e4480aa75c3e8da9e6bf1
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_11.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	d41b0aa5d78cd7fe597d815d4fab632f8ea93201
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_12.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	79d2a54d3960292af56450b281a72ace83c98240
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_13.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	27cb296fd89cc9458227227dd618f475906b9607
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_14.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	8b3c071abf9e64be492411c419ea38fc40439cbe
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_15.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	66234d40513bfe51ca733c5cb58fe0163e4a0726
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_16.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	d08ffa0d04ece43f5b5312457d364e60e560723c
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_17.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	16afc23c91570699f1757bfb52d8a1c19149ca50
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_18.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	5c663126edac70793fb927340c0395adf8784099
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_19.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	74b821dce08aa188ddc90dc5e6f60a702c973b75
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_20.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	000753d5b554abcf783ff3f9081ab2026a825aa8
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_21.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	d37bac80d16d92a2dd71c113663188d41a7d4d84
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_22.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	91f4e7db0f13573b679e4796f266b705987c46ed
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_23.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	9538c8e66d0f75332dc8ca03f0aa5381fcc63f63
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_24.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	bec8c6c4d8ea9ec4e3d3a470f07fa65fb07574ba
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_25.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	8f0894bcffff86ce687f71d04338fc6c15dfb9e3
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_26.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	50cfb2bc163453b90995d80f57d54bded67bb0e4
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_27.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	49a39796aa2d4eddc185d8cb7fc41e34f1bbb402
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_28.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	956c4d9a3e6d7ee1aa62b90e5dfa6be045dc7f92
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_29.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	4b5f38f6707412a7d75fe95e601a66621bcc64ff
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_30.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	2e1c0364b025285c82c162fb559559036ec25737
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_31.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	ef2ecbb11837f22860936a2dc59147ae39ae28a1
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_32.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	ea152919c4f15086e01c465d3d1c79c834d64835
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_33.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	b05f6ba6aa63678c6c86f5c9807a6b17fd465fdb
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_34.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	31950b8b0cd834c95bbee4bbbc7887e178122455
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_35.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	a46ece72747b5aa83d1813223fb9e3140a4dd3e9
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_36.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	a31f1b09c5f94991a8563f8df4634881361bb339
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_37.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	fdac7f7a21ee2e1610116e009036c4e9dfe4313a
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_38.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	318e3014195e8e40911c6238006a462c145e1b8e
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_39.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	a9272906d529ae74750a0b21514063e7aef42c01
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_40.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	824bd3584e066afde2f28951ee136187b805770b
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_41.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	b11aa771248ffa8820d71013fd8c2e74f2d1b196
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_42.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	6a1a485f1d800578fb6ded7a7b1006789186fa39
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_43.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	c5ef0777572f94d64753dae19bf5ec8c4ae88910
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_44.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	3e0afbb60b4317668818590583bf5feaf168fb70
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_45.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	85d7cdbaa03d5c212f6646b680c32db49b4cd6f8
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_46.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	41042e8f08132eaae338e7a15ef647b3a6583b30
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_47.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	8662e072dc53894a662f39acefba6b4ddae6a373
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_48.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	be227a2a8f80445cfc41ef161fd0d4d206c9a0a7
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_49.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	0dd49f1c97a0807c4428c216e719fef0b383122e
+   [OK] main_camera_stream -> 02_cam_p3_s1_main_50.ppm
+Job 02 [CAMERA p3 s1] Completed 50 shots.
+--- ros2 service call /wrapper/psdk_ros2/camera_setup_streaming psdk_interfaces/srv/CameraSetupStreaming {payload_index: 3, camera_source: 1, start_stop: false, decoded_output: true} (rc=0)
+waiting for service to become available...
+requester: making request: psdk_interfaces.srv.CameraSetupStreaming_Request(payload_index=3, camera_source=1, start_stop=False, decoded_output=True)
+
+response:
+psdk_interfaces.srv.CameraSetupStreaming_Response(success=True)
+--- ros2 service call /wrapper/psdk_ros2/camera_setup_streaming psdk_interfaces/srv/CameraSetupStreaming {payload_index: 1, camera_source: 0, start_stop: true, decoded_output: true} (rc=0)
+waiting for service to become available...
+requester: making request: psdk_interfaces.srv.CameraSetupStreaming_Request(payload_index=1, camera_source=0, start_stop=True, decoded_output=True)
+
+response:
+psdk_interfaces.srv.CameraSetupStreaming_Response(success=True)
+Job 03 [CAMERA p1 s0] Streaming started. Taking 50 shots at 2 Hz...
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	87e233066a12f8cf6d4754de4d14b7cf26346e2e
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_01.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	3fdfbe4fdd53bfe2fc0f12d79793d69de05c1ed6
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_02.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	bc3c967103b9b3fc8f3a54a0ad48cdbce75ae0fa
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_03.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	57f96c721e1c8139f94d22bf274747ffd71aa8ea
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_04.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	29f9a3dc938e1ae65b030d6c6135d2301e4d7469
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_05.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	799b60f234c32266b30564de14e242642fad50d2
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_06.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	2cd8d9b4051f203d940f9b6ea607f77e095be1aa
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_07.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	414aa014e7fa26f40a651fd4a77cc09e31ff064a
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_08.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	7e2144d8c8487dd448c92836ef178a540851e8b5
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_09.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	bb6046f56258d909ddee319ceacff2238886e2ff
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_10.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	9fed82fb80cd4d9da0a1c3cd4c67b730b7154985
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_11.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	71b1d8bd75bebac02bf4b814302ce98283847e61
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_12.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	69dbad7e64810461bc4bb3c3eb415e251588a50a
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_13.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	7ae53f1a6eb8ace8c226fc6fc30d42f0c51e0a6c
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_14.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	451eceda4d9f219a89f91ca27ceb4fd361e5ac14
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_15.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	265bef6c0496047908aa2069a26794d06669fe67
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_16.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	ef529317250e566dba25640ea20f5645bb1043f7
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_17.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	c525e48ce38b78bdfc68d538bfa82b6ae16c592d
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_18.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	b1bb9a67ae74f6f391bfb3dd275841043c4a982c
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_19.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	415a317e1d19ad42bb766de0ff987e9d2e40e006
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_20.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	a8e1b87a81f7a934c3b1b703ad05fb1ee18995df
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_21.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	5322707d3db0b914a378d5dbe70c50de9d2ed911
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_22.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	7a31863306894400fe7d6cb3129138a766604034
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_23.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	d90ac92a41249b8e1943c3020456e94387e367c6
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_24.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	4993c8c78654271aff597d9533606b12918bf774
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_25.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	45b6c7a7149a512cadcf414bc34350f846d08d2f
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_26.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	d2ca16106c9db9eac1090f0cf5e5a6ba46fd076f
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_27.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	cc9982158d5975ca7ea1bdf07c2dc53cd8d68818
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_28.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	eb9ad3593b04f41183b93ef5e396de1ce9f6b59e
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_29.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	e2d2d6490fc3427fa667268e69e7974c10ad158f
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_30.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	cba7c21966f672ee23ae7829352c0cb39b6fd33a
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_31.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	d89382655374c87df194503d145912ca0f542c23
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_32.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	07fabb4459428163126f89f6c2595f4c3d645334
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_33.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	121a1ad1262e03cfd9aeabaca67a1f2ee17e03c9
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_34.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	b9fc96ec84d1f61673a390209ef3c29a70ad9720
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_35.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	470f5442164e124ce4fac104298f5fdaba38c556
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_36.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	1e9e4f96a65b6d17b623e76f6199d6dbfc518c0d
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_37.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	585f05426752936e46b0360045567bdb1ccba00b
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_38.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	4ff47af382915f8140f2f548c6f3515b28ebe418
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_39.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	cedf04d4f444f19dc0910fd15ecaae8ebbc12cf7
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_40.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	48d0e314ff5b898c05c62b0d03c15b7735d01bb1
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_41.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	5c3538ee0b8de0a33b6dbd1996263075888ed0ce
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_42.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	8a083ccc0f76b116616e7a9d6ccded29092521d4
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_43.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	7e4ccbf3a5c6cb275be4cb1cfe4058183db58333
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_44.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	68c8b01394d9a5119c15ee0fc18dce9dbeb7ed31
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_45.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	49fd24a4e66fb5b6d1d63b9f68541aac0c7598d3
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_46.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	4ce229ef0f2f6726557e902c43b1d241277b54d1
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_47.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	c43b4c4b27a24b98d990e7feaa60ea8abe325211
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_48.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	e76307454a8b358812c9ae78bcfaa2107455223a
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_49.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	245d8c03ef140ad438a2135abf42fef80451d0a9
+   [OK] main_camera_stream -> 03_cam_p1_s0_main_50.ppm
+Job 03 [CAMERA p1 s0] Completed 50 shots.
+--- ros2 service call /wrapper/psdk_ros2/camera_setup_streaming psdk_interfaces/srv/CameraSetupStreaming {payload_index: 1, camera_source: 0, start_stop: false, decoded_output: true} (rc=0)
+waiting for service to become available...
+requester: making request: psdk_interfaces.srv.CameraSetupStreaming_Request(payload_index=1, camera_source=0, start_stop=False, decoded_output=True)
+
+response:
+psdk_interfaces.srv.CameraSetupStreaming_Response(success=True)
+--- ros2 service call /wrapper/psdk_ros2/camera_setup_streaming psdk_interfaces/srv/CameraSetupStreaming {payload_index: 1, camera_source: 1, start_stop: true, decoded_output: true} (rc=0)
+waiting for service to become available...
+requester: making request: psdk_interfaces.srv.CameraSetupStreaming_Request(payload_index=1, camera_source=1, start_stop=True, decoded_output=True)
+
+response:
+psdk_interfaces.srv.CameraSetupStreaming_Response(success=True)
+Job 04 [CAMERA p1 s1] Streaming started. Taking 50 shots at 2 Hz...
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	4cb69fa68dc5d8e0b9ec3ef72db6bc0d9a996a44
+   [OK] main_camera_stream -> 04_cam_p1_s1_main_01.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	46cc713f7bad13f25ead5899b91da838f6b8bd24
+   [OK] main_camera_stream -> 04_cam_p1_s1_main_02.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	bca212116000c35540e9297018aecf0c4239eb50
+   [OK] main_camera_stream -> 04_cam_p1_s1_main_03.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	fa14ed6d87f5cdf200320eb402f8a3ea4361c5f5
+   [OK] main_camera_stream -> 04_cam_p1_s1_main_04.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	b429722c98b9f55668d6a6b34d7eca9428f5d634
+   [OK] main_camera_stream -> 04_cam_p1_s1_main_05.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	0e972b3fbe71f2fb206e87c6c33974eeba0327ae
+   [OK] main_camera_stream -> 04_cam_p1_s1_main_06.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	028301b88075eddf8349c87f46b58b04537e74e3
+   [OK] main_camera_stream -> 04_cam_p1_s1_main_07.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	2cf5a533adcb19b586faeb799ddec26cabc064ea
+   [OK] main_camera_stream -> 04_cam_p1_s1_main_08.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	27a12d7cbd894dfa3c0174c08d86500e1678859c
+   [OK] main_camera_stream -> 04_cam_p1_s1_main_09.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	90af5637848c9a9d4c00df111ce49526b4d8d574
+   [OK] main_camera_stream -> 04_cam_p1_s1_main_10.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	9f5b34e90c4d0bbf5b7689b71c6505aacee9feca
+   [OK] main_camera_stream -> 04_cam_p1_s1_main_11.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	47a1af9098d51b8d6b16db2ae9f9bacf3f15d298
+   [OK] main_camera_stream -> 04_cam_p1_s1_main_12.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	81cb66df4c0c59381fbc5af965a5625b44d639a3
+   [OK] main_camera_stream -> 04_cam_p1_s1_main_13.ppm
+RESULT	/wrapper/psdk_ros2/main_camera_stream	OK	1440x1080 rgb8	57d48ed50a2b61dcb5795b0e3b13abd5fcbb6b2a
+   [OK] main_camera_stream -> 04_cam_p1_s1_main_14.ppm
+--- ros2 service call /wrapper/psdk_ros2/camera_setup_streaming psdk_interfaces/srv/CameraSetupStreaming {payload_index: 1, camera_source: 1, start_stop: false, decoded_output: true} (rc=0)
+waiting for service to become available...
+requester: making request: psdk_interfaces.srv.CameraSetupStreaming_Request(payload_index=1, camera_source=1, start_stop=False, decoded_output=True)
+
+response:
+psdk_interfaces.srv.CameraSetupStreaming_Response(success=True)

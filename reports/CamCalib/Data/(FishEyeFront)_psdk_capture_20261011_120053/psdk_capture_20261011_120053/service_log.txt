@@ -1,0 +1,214 @@
+--- ros2 service call /wrapper/psdk_ros2/start_perception psdk_interfaces/srv/PerceptionStereoVisionSetup {stereo_cameras_direction: 'FRONT', start_stop: true} (rc=0)
+waiting for service to become available...
+requester: making request: psdk_interfaces.srv.PerceptionStereoVisionSetup_Request(stereo_cameras_direction='FRONT', start_stop=True)
+
+response:
+psdk_interfaces.srv.PerceptionStereoVisionSetup_Response(success=True, message='Stereo cameras stream started successfully')
+Job 01 [PERCEPTION FRONT] Streaming started. Taking 50 shots at 2 Hz...
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	31474549ff61e299539c8b5cd83b41bf9ef4d467
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	d6966a44f2675f9f5d9907eec1dec1bec7d9791d
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_01.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_01.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	7ae24b1229c8155fd751b1475b6a7fc236fd60bf
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	6fca73d84f0cc7d7a63c0b71d44a9f42603764bf
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_02.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_02.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	5412589144e4850dd208e71766a5dd39bc3cd1f5
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	1a40da728a55eb28ee8669fbd17b6208f170c735
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_03.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_03.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	22d0d0963a6ac69c76fcbdeb03ec91a8976abcab
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	0d789b2a674c7406fc1d911442feb1758bbf4a4c
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_04.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_04.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	4004d1f8dd0d8d0f749bcb2e632cb5b379e49556
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	38b7134668401f94fe11f378266e6cf1321d71ad
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_05.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_05.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	c855955e5992c7603555c56c002d6a6c576b5859
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	f6eecb2c35f98ab638e70db34c2a91eedba37e49
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_06.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_06.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	a340e736917ea9d6eeb50d8df63b726bd31d08ac
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	24bc4470fc020823e2888645c97263a97cd2442d
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_07.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_07.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	80037c378c5749409491e3b48ec6497927a9bac6
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	e9d110adac902eebcd092bc447d2bd6517c4af58
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_08.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_08.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	b30acac460d2efe824188088166077ed288c3a56
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	f1c1e59d1f0d2d573241db72865b768dded9bb34
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_09.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_09.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	80e8bcc90a61ccdf817fa1d031d901886ee93297
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	d9dfc1e416f89cab149b6b6bcca1a583bc7ff0f5
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_10.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_10.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	992dc35279b21f93d1a946d1a89d5c45fc418b27
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	2cadcf363d89c7b49ac4eff165700de1ed68f77e
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_11.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_11.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	74a9fcf1352e0245b0c651053f534a755e0c3564
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	764432c1b56bbf8cec4b837f3201ba86deb4bb0c
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_12.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_12.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	8f7f8d6096448c18b047072cbbbd03e5cce96e2e
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	f1968b3be36cdb1928b4f538061e00bbc8ad503d
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_13.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_13.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	12341ef98153cbc1840281435a76f76b69408ab4
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	3cd11ab181b197b3f4479d1ad095633139730d71
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_14.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_14.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	ff09b1b47fbc5019a16c87fb5303e5d9e57043f1
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	1b9c8c02bbf968b6b2aa090a5d56d034a7e4276c
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_15.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_15.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	6d4357199e36b124f84f7b0cd02c814b4e3da6aa
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	7054aab7a4447ecaec675bb037d7cb0c376a1833
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_16.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_16.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	71fb217665ab4d7648ee058df0eab65a1264ef89
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	0e1b99b80ff1f2fb8b9f2a3efd65cbde06bd0fed
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_17.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_17.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	e9d66ce7f574d4d5c71b5c522d0e5818409b2ade
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	ed556714737170e8efe95a7e3974105bdb8fc1a3
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_18.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_18.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	0a888b58dbbae4bbd34bce66425ed8d98e945960
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	f6ee524e36d99829a2c3f0bb086bb8606c34136e
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_19.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_19.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	453381217cc60691fc87e379c002124e2e538a7b
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	4decaaf0a443d4d12bb48b9f3604fbe8684a11cb
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_20.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_20.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	37d8b9c3ac5b31af00321796e42252c6318355e9
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	4f1d7e9a1ad8ec45d7404ea91ccb3773c168b39f
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_21.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_21.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	7d41da09aac35ca7ab21f256ab30f7cc7c9aa857
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	c8f3bcc43a660719f0e11332e75d35a4748ea278
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_22.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_22.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	f22cb5e9de66d3bc0f16ad7078a50cf895733af8
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	7720ca49bee02bf93bd7f0e834fe57770c4d497d
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_23.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_23.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	c2bbbc0e41a9ea4ceae02833fa46ae1f5a22300c
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	d30698dced59dadd14560e8a0f56d22c8864828d
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_24.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_24.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	6385261722e939fd1a5060b1307530364cfcec9e
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	2185e049f85f45eae52ec76bd55b5e2976d5c2a4
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_25.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_25.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	3b16efbeceeb87eafda6eccf6a48eef57d6f12d8
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	1a8b3aaecc2216d6dfcd37c12946b0b9f537f873
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_26.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_26.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	a9756b7bcb2558d83f15e66810fa0bf9e47e96db
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	268bcd767c1982cb3a38aab41b65e69ce9559ef5
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_27.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_27.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	1f1676887e512fc9d927c37fb105602904598261
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	96a3b4151b113980c2519c68965f45ef285a2b7c
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_28.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_28.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	a8493a34c845cffa100fbf14aa21742eaa27ec98
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	7ad6894b8b8e8e47fc98ff6ba0d6cdaf8ce00c3c
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_29.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_29.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	f47872e336100600ea8af79843b317e8cc8dc73e
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	22d467d3838092ec69ab0974ab3780e3c6ae0215
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_30.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_30.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	317cf5f529be810df1298af5660de3a85ac34f04
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	7076a0fc545d479ea379a06e8391bc4dc28922a4
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_31.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_31.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	dcc7dae662282bc7598def3203df2a4ff4e1d268
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	8a0093b8f0a0b9e4e02f0e36183ea7f34d979fd1
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_32.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_32.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	9d0b875f671d802be88c76b50efd46ea963db708
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	a7dca6f9742e517cea56927f238558b6f0523b1e
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_33.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_33.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	5dca36516a45b32546c63b4425c7c63ec2af59ca
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	b7437966754f6ec95b24f80d228c3ab809223485
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_34.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_34.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	16c0354695f0c01e16f4b646f7f2b854f29d9be5
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	13db93123b62c8d6c70959f4d81a14a20944f2a6
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_35.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_35.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	d59fc874171ff826e21d73c5bcfe1e53f989bc32
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	cc22f91b10a6f650e5ca40a1811102b6385c6232
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_36.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_36.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	80f62c2de09f7386c20117cb191d5c8fa1c024fd
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	413317133c3bc769196bab11d30c6db03a1b5674
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_37.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_37.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	b034f8314875228956e32b2f8659ed37158cef76
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	9355e7aa7d48dd5eabf1bcca9dc5beb58be075d6
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_38.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_38.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	fbfb1813b29f4e646c2e371b10fbcb94770b8c23
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	0e1f53f6b37ba384b944489dde379f7b5ae11206
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_39.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_39.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	f450889a1e7604659b1ec5ad384a7e814cb5e571
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	b95636f9b5f0168ef821dd754b7c8f689377a0e1
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_40.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_40.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	f1fa62b9ab1883424eea00b5bd42b36321f2dd87
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	478cb2847b6eaa151e95b63c4acf99dd7d09d1fe
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_41.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_41.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	0b8b237c6c735519ab31b1656e34953d47e7dc66
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	9b8cd1267755a661fde43a1e069293434df408c8
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_42.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_42.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	73e99e712bb4256ae31fef8b5770f6c35e93ac8c
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	407d1a76544531f7ef1160b25edda18e62f3ebb6
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_43.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_43.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	e2fb05e685f5b24176e2ea30027403c18db76f3b
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	9830c2c0e621f793476513de103bab6b11802208
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_44.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_44.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	144a5da4c5833042f2da3871ac9cbd4c5bda0e1b
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	b66b7832d1750c1be7909fce69e68df140d58927
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_45.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_45.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	7eb9ff92c5492b294e36f8228ce7c90e1f87c82f
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	6b93579e5b06f571ef02c02f10f5407a525f71fe
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_46.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_46.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	e3cb10845f32f922f46e57b691ca0b9ecc53f336
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	7665ee51821b3fc1577b1cb7d9950705357fdc05
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_47.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_47.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	91872fb180a2efbbd0e7b41735c80828166d5e26
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	867111f5ed8e13a33bc37a6134d11d026b935f34
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_48.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_48.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	7750037ab1047d7a8d2ce5353b292a3a737c94f8
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	f21f0a748c7d6dc9cdf06fb6d480929c824dd836
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_49.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_49.ppm
+RESULT	/wrapper/psdk_ros2/perception_stereo_left_stream	OK	704x704 mono8	62790524485693d5fee0336e349d700f24466a26
+RESULT	/wrapper/psdk_ros2/perception_stereo_right_stream	OK	704x704 mono8	aad67f4b7f4c49ef6bb5ca00f043888448ff9ef1
+   [OK] perception_stereo_left_stream -> 01_perc_FRONT_left_50.ppm
+   [OK] perception_stereo_right_stream -> 01_perc_FRONT_right_50.ppm
+Job 01 [PERCEPTION FRONT] Completed 50 shots.
+--- ros2 service call /wrapper/psdk_ros2/start_perception psdk_interfaces/srv/PerceptionStereoVisionSetup {stereo_cameras_direction: 'FRONT', start_stop: false} (rc=0)
+waiting for service to become available...
+requester: making request: psdk_interfaces.srv.PerceptionStereoVisionSetup_Request(stereo_cameras_direction='FRONT', start_stop=False)
+
+response:
+psdk_interfaces.srv.PerceptionStereoVisionSetup_Response(success=True, message='Stereo cameras stream stopped successfully')

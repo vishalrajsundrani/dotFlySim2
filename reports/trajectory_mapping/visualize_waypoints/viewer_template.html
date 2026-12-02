@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: rgba(16, 23, 34, 0.88);
+    --border: rgba(120, 150, 190, 0.22);
+    --text: #e6edf7;
+    --muted: #8fa3bb;
+    --accent: #ffd166;
+    --photo: #ff5a5f;
+    --transit: #4da3ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  #app { position: fixed; inset: 0; }
+  .panel {
+    position: absolute; z-index: 10; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px; backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.35); font-size: 12px; line-height: 1.45;
+  }
+  #title { top: 14px; left: 14px; max-width: min(520px, 60vw); }
+  #title b { font-size: 14px; letter-spacing: 0.2px; }
+  #title .muted { color: var(--muted); overflow-wrap: anywhere; }
+  #info { top: 14px; right: 14px; width: 320px; max-height: calc(100vh - 28px); overflow: auto; }
+  #info .big { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+  #info .muted { color: var(--muted); }
+  #info .grid { display: grid; grid-template-columns: 92px 1fr; gap: 5px 8px; align-items: baseline; }
+  #info .grid span { color: var(--muted); }
+  #info code { color: var(--text); background: rgba(255,255,255,0.05); border-radius: 5px;
+    padding: 1px 5px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+  #legend { bottom: 14px; left: 14px; }
+  #legend .row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  #controls { bottom: 14px; right: 14px; width: 300px; }
+  #controls .sect { font-weight: 700; font-size: 11px; letter-spacing: 0.3px;
+    margin: 10px 0 5px; color: var(--muted); text-transform: uppercase; }
+  #controls .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  #controls .row button { width: auto; }
+  #controls label { flex: 1; cursor: pointer; }
+  input[type="checkbox"] { accent-color: var(--accent); }
+  input[type="radio"] { accent-color: var(--accent); }
+  button {
+    width: 100%; margin-top: 8px; padding: 7px 9px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text);
+    font-size: 12px;
+  }
+  button:hover { background: rgba(255,255,255,0.12); }
+  .hint { color: var(--muted); font-size: 11px; margin-top: 6px; }
+  kbd { background: rgba(255,255,255,0.08); border: 1px solid var(--border); border-bottom-width: 2px;
+    border-radius: 4px; padding: 0 4px; font-size: 10px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="title" class="panel">
+  <b id="title-text">Waypoint viewer</b>
+  <div class="muted" id="title-source"></div>
+</div>
+
+<div id="info" class="panel">
+  <div class="big" id="info-title">No point selected</div>
+  <div id="info-body" class="muted">Click a point to show its camera frustum.</div>
+</div>
+
+<div id="legend" class="panel">
+  <div class="row"><span class="dot" style="background: var(--photo)"></span> photo waypoint</div>
+  <div class="row"><span class="dot" style="background: var(--transit)"></span> transit point</div>
+  <div class="row"><span class="dot" style="background: var(--accent)"></span> selected camera frustum</div>
+  <div class="row"><span class="dot" style="background: var(--accent); opacity: 0.7"></span> trajectory (coloured by speed / accel)</div>
+  <div class="hint">Left drag: orbit &nbsp; Right drag: pan &nbsp; Wheel: zoom</div>
+</div>
+
+<div id="controls" class="panel">
+  <div class="sect">Files</div>
+  <div class="row"><button id="btnWaypoints">Browse waypoints (npz)…</button></div>
+  <div class="row"><button id="btnTrajectory">Browse trajectory (csv)…</button></div>
+  <div id="loadStatus" class="hint" style="margin-top:6px;"></div>
+  <input type="file" id="fileWaypoints" accept=".npz" style="display:none">
+  <input type="file" id="fileTrajectory" accept=".csv,.txt,text/csv" style="display:none">
+
+  <div class="sect">Show / hide</div>
+  <div class="row"><input type="checkbox" id="showPhotos" checked><label for="showPhotos">Photo waypoints</label></div>
+  <div class="row"><input type="checkbox" id="showTransit" checked><label for="showTransit">Transit points</label></div>
+  <div class="row"><input type="checkbox" id="showTraj" checked><label for="showTraj">Trajectory</label></div>
+  <div class="row"><span style="flex:1">Trajectory width</span><input type="range" id="trajWidth" min="0.1" max="2.0" step="0.1" value="0.8" style="width:72px"></div>
+  <div class="row"><input type="checkbox" id="showTower" checked><label for="showTower">Tower mesh</label></div>
+
+  <div class="sect">Trajectory colour</div>
+  <div class="row"><input type="radio" id="trajSpeed" name="trajMode" value="speed" checked><label for="trajSpeed">Speed &nbsp;<span class="muted">(low = yellow, high = red)</span></label></div>
+  <div class="row"><input type="radio" id="trajAccel" name="trajMode" value="accel"><label for="trajAccel">Acceleration &nbsp;<span class="muted">(low = green, high = blue)</span></label></div>
+
+  <button id="resetView">Reset view</button>
+  <button id="clearSelection">Clear selection</button>
+  <div class="hint">Click a sphere to inspect its camera. <kbd>Esc</kbd> clears.</div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script>
+const DATA = __DATA__;
+
+// ---------------------------------------------------------------------------
+// Scene
+// ---------------------------------------------------------------------------
+const app = document.getElementById('app');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+app.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0f14);
+scene.up.set(0, 0, 1);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 2000);
+camera.up.set(0, 0, 1);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.screenSpacePanning = true;
+controls.rotateSpeed = 0.9;
+controls.panSpeed = 0.9;
+controls.zoomSpeed = 0.9;
+
+// Lighting
+scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+const key = new THREE.DirectionalLight(0xffffff, 0.95);
+key.position.set(35, -45, 70);
+scene.add(key);
+const fill = new THREE.DirectionalLight(0x7fb3ff, 0.45);
+fill.position.set(-40, 35, 25);
+scene.add(fill);
+
+// ---------------------------------------------------------------------------
+// World bounds (waypoints + trajectory) -> grid size + reset view framing
+// ---------------------------------------------------------------------------
+let sceneCenter = new THREE.Vector3();
+let sceneRadius = 5;
+
+function recomputeBounds() {
+  const bounds = new THREE.Box3();
+  (DATA.points || []).forEach(p => bounds.expandByPoint(new THREE.Vector3(p.p[0], p.p[1], p.p[2])));
+  if (window.TRAJECTORY && window.TRAJECTORY.x) {
+    for (let i = 0; i < window.TRAJECTORY.x.length; i++) {
+      bounds.expandByPoint(new THREE.Vector3(window.TRAJECTORY.x[i], window.TRAJECTORY.y[i], window.TRAJECTORY.z[i]));
+    }
+  }
+  const center = bounds.getCenter(new THREE.Vector3());
+  const size = bounds.getSize(new THREE.Vector3());
+  const radius = Math.max(size.length() * 0.5, 5);
+  return { center, radius };
+}
+
+const world = recomputeBounds();
+sceneCenter = world.center;
+sceneRadius = world.radius;
+
+const gridSpan = Math.max(60, Math.ceil(sceneRadius * 2.8 / 10) * 10);
+const grid = new THREE.GridHelper(gridSpan, Math.round(gridSpan / 2), 0x334155, 0x1b2533);
+grid.rotation.x = Math.PI / 2;   // GridHelper is XZ; rotate it into the XY plane
+grid.position.set(sceneCenter.x, sceneCenter.y, 0);
+scene.add(grid);
+
+const axes = new THREE.AxesHelper(Math.max(5, sceneRadius * 0.35));
+axes.position.set(0, 0, 0);
+scene.add(axes);
+
+// ---------------------------------------------------------------------------
+// Tower mesh (optional, embedded by the Python script)
+// ---------------------------------------------------------------------------
+let tower = null;
+if (DATA.mesh && DATA.mesh.positions && DATA.mesh.positions.length) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(DATA.mesh.positions, 3));
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x9fb3c8,
+    metalness: 0.15,
+    roughness: 0.8,
+    transparent: true,
+    opacity: 0.30,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  tower = new THREE.Mesh(geo, mat);
+  tower.renderOrder = 1;
+  scene.add(tower);
+}
+
+// ---------------------------------------------------------------------------
+// Waypoint spheres
+// ---------------------------------------------------------------------------
+const sphereGeo = new THREE.SphereGeometry(1, 12, 9);
+const pointsGroup = new THREE.Group();
+pointsGroup.renderOrder = 2;
+scene.add(pointsGroup);
+
+const pointMeshes = [];
+const hitMeshes = [];
+const photoMatBase = new THREE.MeshBasicMaterial({ color: 0xff5a5f });
+const transitMatBase = new THREE.MeshBasicMaterial({ color: 0x4da3ff });
+const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+
+(DATA.points || []).forEach((p, index) => {
+  const isPhoto = !!p.photo;
+  const mat = (isPhoto ? photoMatBase : transitMatBase).clone();
+  const mesh = new THREE.Mesh(sphereGeo, mat);
+  const s = isPhoto ? 0.38 : 0.17;
+  mesh.position.set(p.p[0], p.p[1], p.p[2]);
+  mesh.scale.setScalar(s);
+  mesh.userData = { index, baseScale: s, baseColor: mat.color.getHex(), isPhoto };
+  mesh.renderOrder = 2;
+  pointsGroup.add(mesh);
+  pointMeshes.push(mesh);
+
+  // A larger invisible sphere makes small points easy to click.
+  const hit = new THREE.Mesh(sphereGeo, hitMat);
+  hit.position.copy(mesh.position);
+  hit.scale.setScalar(Math.max(0.65, s * 2.4));
+  hit.userData = { index };
+  hit.renderOrder = 0;
+  pointsGroup.add(hit);
+  hitMeshes.push(hit);
+});
+
+// ---------------------------------------------------------------------------
+// Trajectory (path over the tower), coloured by speed or acceleration
+// ---------------------------------------------------------------------------
+window.TRAJECTORY = null;          // parsed trajectory (set by /trajectory-data)
+let trajLine = null;               // THREE.Line or THREE.Mesh (ribbon)
+let trajMode = 'speed';            // 'speed' | 'accel'
+let trajWidth = 0.8;                 // line width in world units (metres)
+let trajVisible = true;
+
+function colourFor(t, mode) {
+  const c = new THREE.Color();
+  if (mode === 'speed') {
+    // yellow (1,1,0) at low -> red (1,0,0) at high
+    c.setRGB(1, 1 - t, 0);
+  } else {
+    // green (0,1,0) at low -> blue (0,0,1) at high
+    c.setRGB(0, 1 - t, t);
+  }
+  return c;
+}
+
+// Build a ribbon (thick line) mesh from a polyline.
+// Returns a THREE.Mesh with per-face vertex colors.
+function buildTrajectoryRibbon(data, mode, width) {
+  console.log('[viewer] buildTrajectoryRibbon start, n:', data.x.length);
+  try {
+    const n = data.x.length;
+    const positions = data.x;
+    const ys = data.y;
+    const zs = data.z;
+    const vals = mode === 'speed' ? data.speed : data.accel;
+
+    // Find min/max for colour mapping
+    let vmin = Infinity, vmax = -Infinity;
+    for (let i = 0; i < n; i++) {
+      let v = vals[i];
+      if (!isFinite(v)) v = 0;
+      if (v < vmin) vmin = v;
+      if (v > vmax) vmax = v;
+    }
+    console.log('[viewer] value range:', vmin, 'to', vmax);
+
+    // Build points array
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      pts.push(new THREE.Vector3(positions[i], ys[i], zs[i]));
+    }
+
+    const h = width * 0.5; // half-width
+    const vertices = [];
+    const colors = [];
+    const indices = [];
+
+    for (let i = 0; i < n - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      // forward along segment
+      const fwd = new THREE.Vector3().subVectors(b, a).normalize();
+      if (!isFinite(fwd.x)) {
+        console.warn('[viewer] degenerate segment at', i, 'a=', a, 'b=', b);
+        continue;
+      }
+      // up vector: cross(fwd, worldUp); if near zero, use worldUp
+      const worldUp = new THREE.Vector3(0, 0, 1);
+      let up = new THREE.Vector3().crossVectors(fwd, worldUp);
+      if (up.lengthSq() < 1e-6) {
+        up.set(0, 1, 0);
+      }
+      up.normalize();
+
+      const left = new THREE.Vector3().crossVectors(up, fwd).normalize();
+      if (!isFinite(left.x)) {
+        console.warn('[viewer] bad left vector at', i);
+        continue;
+      }
+
+      const aLeft = new THREE.Vector3().copy(a).addScaledVector(left, -h);
+      const aRight = new THREE.Vector3().copy(a).addScaledVector(left, h);
+      const bLeft = new THREE.Vector3().copy(b).addScaledVector(left, -h);
+      const bRight = new THREE.Vector3().copy(b).addScaledVector(left, h);
+
+      const baseIdx = vertices.length / 3;
+      vertices.push(
+        aLeft.x, aLeft.y, aLeft.z,
+        aRight.x, aRight.y, aRight.z,
+        bLeft.x, bLeft.y, bLeft.z,
+        bRight.x, bRight.y, bRight.z
+      );
+
+      // Colors for the 4 vertices (same per segment)
+      let va = vals[i];
+      if (!isFinite(va)) va = 0;
+      let vb = vals[i + 1];
+      if (!isFinite(vb)) vb = 0;
+      const ta = vmax > vmin ? (va - vmin) / (vmax - vmin) : 0;
+      const tb = vmax > vmin ? (vb - vmin) / (vmax - vmin) : 0;
+      const ca = colourFor(ta, mode);
+      const cb = colourFor(tb, mode);
+      // aLeft, aRight
+      colors.push(ca.r, ca.g, ca.b,  ca.r, ca.g, ca.b);
+      // bLeft, bRight
+      colors.push(cb.r, cb.g, cb.b,  cb.r, cb.g, cb.b);
+
+      // Two triangles per quad: (0,1,2) and (1,3,2)
+      indices.push(baseIdx, baseIdx + 1, baseIdx + 2);
+      indices.push(baseIdx + 1, baseIdx + 3, baseIdx + 2);
+    }
+
+    console.log('[viewer] ribbon vertices:', vertices.length / 3, 'indices:', indices.length);
+    if (vertices.length === 0) throw new Error('no valid segments');
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    console.log('[viewer] ribbon geometry created');
+    return geo;
+  } catch (e) {
+    console.error('[viewer] buildTrajectoryRibbon failed:', e);
+    throw e;
+  }
+}
+
+function drawTrajectory(data) {
+  console.log('[viewer] drawTrajectory called, mode:', trajMode, 'width:', trajWidth, 'samples:', data?.x?.length);
+  if (trajLine) {
+    scene.remove(trajLine);
+    if (trajLine.geometry) trajLine.geometry.dispose();
+    if (trajLine.material) trajLine.material.dispose();
+    trajLine = null;
+  }
+  window.TRAJECTORY = data || null;
+  if (!data || !data.x || data.x.length === 0) {
+    const w = recomputeBounds();
+    sceneCenter = w.center; sceneRadius = w.radius;
+    return;
+  }
+
+  let useRibbon = trajWidth > 0.5;
+  if (useRibbon) {
+    try {
+      const geo = buildTrajectoryRibbon(data, trajMode, trajWidth);
+      const mat = new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.9,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      trajLine = new THREE.Mesh(geo, mat);
+      console.log('[viewer] ribbon mesh created');
+    } catch (e) {
+      console.warn('[viewer] ribbon failed, falling back to line:', e);
+      useRibbon = false;
+    }
+  }
+  if (!useRibbon) {
+    // Thin line fallback
+    const n = data.x.length;
+    const positions = new Float32Array(n * 3);
+    const colors = new Float32Array(n * 3);
+    const vals = trajMode === 'speed' ? data.speed : data.accel;
+    let vmin = Infinity, vmax = -Infinity;
+    for (let i = 0; i < n; i++) {
+      let v = vals[i];
+      if (!isFinite(v)) v = 0;
+      if (v < vmin) vmin = v;
+      if (v > vmax) vmax = v;
+    }
+    for (let i = 0; i < n; i++) {
+      positions[3 * i] = data.x[i];
+      positions[3 * i + 1] = data.y[i];
+      positions[3 * i + 2] = data.z[i];
+      let v = vals[i];
+      if (!isFinite(v)) v = 0;
+      const t = vmax > vmin ? (v - vmin) / (vmax - vmin) : 0;
+      const c = colourFor(t, trajMode);
+      colors[3 * i] = c.r;
+      colors[3 * i + 1] = c.g;
+      colors[3 * i + 2] = c.b;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    const mat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, linewidth: 1 });
+    trajLine = new THREE.Line(geo, mat);
+    console.log('[viewer] line fallback created');
+  }
+
+  trajLine.renderOrder = 3;
+  trajLine.visible = trajVisible;
+  scene.add(trajLine);
+
+  // Frame the combined waypoint + trajectory extents.
+  const w = recomputeBounds();
+  sceneCenter = w.center; sceneRadius = w.radius;
+  resetView();
+}
+
+function setTrajectoryMode(mode) {
+  console.log('[viewer] setTrajectoryMode:', mode);
+  trajMode = mode;
+  if (window.TRAJECTORY) drawTrajectory(window.TRAJECTORY);
+}
+
+function setTrajectoryWidth(w) {
+  trajWidth = parseFloat(w) || 0.8;
+  console.log('[viewer] setTrajectoryWidth:', trajWidth);
+  if (window.TRAJECTORY) drawTrajectory(window.TRAJECTORY);
+}
+
+// ---------------------------------------------------------------------------
+// Frustum drawing
+// ---------------------------------------------------------------------------
+const frustumGroup = new THREE.Group();
+frustumGroup.renderOrder = 4;
+scene.add(frustumGroup);
+
+function clearFrustum() {
+  while (frustumGroup.children.length) {
+    const child = frustumGroup.children.pop();
+    if (child.geometry) child.geometry.dispose();
+    if (child.material) child.material.dispose();
+    frustumGroup.remove(child);
+  }
+}
+
+function cameraAxes(p) {
+  const R = p.R;
+  if (R && R.length === 9) {
+    return {
+      right: new THREE.Vector3(R[0], R[1], R[2]),
+      down: new THREE.Vector3(R[3], R[4], R[5]),
+      forward: new THREE.Vector3(R[6], R[7], R[8]),
+    };
+  }
+  const yaw = THREE.MathUtils.degToRad(p.yaw || 0);
+  const tilt = THREE.MathUtils.degToRad(p.tilt || 0);
+  const forward = new THREE.Vector3(
+    Math.cos(tilt) * Math.cos(yaw),
+    Math.cos(tilt) * Math.sin(yaw),
+    Math.sin(tilt)
+  );
+  const right = new THREE.Vector3(Math.sin(yaw), -Math.cos(yaw), 0);
+  const down = new THREE.Vector3().crossVectors(forward, right);
+  return { right, down, forward };
+}
+
+function drawFrustum(p) {
+  clearFrustum();
+
+  const C = new THREE.Vector3(p.p[0], p.p[1], p.p[2]);
+  const aim = new THREE.Vector3(p.aim[0], p.aim[1], p.aim[2]);
+  const { right, down, forward } = cameraAxes(p);
+
+  let far = C.distanceTo(aim);
+  if (!isFinite(far) || far < 1) far = 12;
+  far = Math.min(far, 45);
+  const near = Math.max(0.35, far * 0.07);
+
+  const hfov = THREE.MathUtils.degToRad(DATA.camera.hfov_deg || 27.774);
+  const vfov = THREE.MathUtils.degToRad(DATA.camera.vfov_deg || 21.01);
+  const tw = Math.tan(hfov / 2);
+  const th = Math.tan(vfov / 2);
+
+  const corner = (d, sx, sy) => C.clone()
+    .addScaledVector(forward, d)
+    .addScaledVector(right, sx * tw * d)
+    .addScaledVector(down, sy * th * d);
+
+  // Order: near (-,-), (+,-), (+,+), (-,+); then the same on the far plane.
+  const n = [corner(near, -1, -1), corner(near, 1, -1), corner(near, 1, 1), corner(near, -1, 1)];
+  const f = [corner(far, -1, -1), corner(far, 1, -1), corner(far, 1, 1), corner(far, -1, 1)];
+  const v = [...n, ...f];
+
+  const faces = [
+    [0, 1, 2], [0, 2, 3],       // near
+    [4, 5, 6], [4, 6, 7],       // far
+    [0, 1, 5], [0, 5, 4],       // sides
+    [1, 2, 6], [1, 6, 5],
+    [2, 3, 7], [2, 7, 6],
+    [3, 0, 4], [3, 4, 7],
+  ];
+  const facePos = [];
+  faces.forEach(tri => tri.forEach(i => facePos.push(v[i].x, v[i].y, v[i].z)));
+  const faceGeo = new THREE.BufferGeometry();
+  faceGeo.setAttribute('position', new THREE.Float32BufferAttribute(facePos, 3));
+  faceGeo.computeVertexNormals();
+  const faceMat = new THREE.MeshBasicMaterial({
+    color: 0xffc107,
+    transparent: true,
+    opacity: 0.16,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const faceMesh = new THREE.Mesh(faceGeo, faceMat);
+  faceMesh.renderOrder = 4;
+  frustumGroup.add(faceMesh);
+
+  const edges = [
+    [0, 1], [1, 2], [2, 3], [3, 0],
+    [4, 5], [5, 6], [6, 7], [7, 4],
+    [0, 4], [1, 5], [2, 6], [3, 7],
+  ];
+  const edgePos = [];
+  edges.forEach(([a, b]) => edgePos.push(v[a].x, v[a].y, v[a].z, v[b].x, v[b].y, v[b].z));
+  const edgeGeo = new THREE.BufferGeometry();
+  edgeGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgePos, 3));
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.95 });
+  const edgeLines = new THREE.LineSegments(edgeGeo, edgeMat);
+  edgeLines.renderOrder = 5;
+  frustumGroup.add(edgeLines);
+
+  // 3 x 3 grid on the far image plane, so it reads as a camera frame.
+  const gridPos = [];
+  for (let k = 1; k < 4; k++) {
+    const u = k / 4;
+    const a = f[0].clone().lerp(f[1], u);
+    const b = f[3].clone().lerp(f[2], u);
+    gridPos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+    const c = f[0].clone().lerp(f[3], u);
+    const d = f[1].clone().lerp(f[2], u);
+    gridPos.push(c.x, c.y, c.z, d.x, d.y, d.z);
+  }
+  const gridGeo = new THREE.BufferGeometry();
+  gridGeo.setAttribute('position', new THREE.Float32BufferAttribute(gridPos, 3));
+  const gridMat = new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.38 });
+  const gridLines = new THREE.LineSegments(gridGeo, gridMat);
+  gridLines.renderOrder = 5;
+  frustumGroup.add(gridLines);
+
+  // Aim marker and sight line.
+  const aimMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.22, 14, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffd166 })
+  );
+  aimMesh.position.copy(aim);
+  aimMesh.renderOrder = 6;
+  frustumGroup.add(aimMesh);
+
+  const sightGeo = new THREE.BufferGeometry().setFromPoints([C, aim]);
+  const sightMat = new THREE.LineDashedMaterial({
+    color: 0xffd166, dashSize: 0.5, gapSize: 0.25, transparent: true, opacity: 0.75,
+  });
+  const sight = new THREE.Line(sightGeo, sightMat);
+  sight.computeLineDistances();
+  sight.renderOrder = 5;
+  frustumGroup.add(sight);
+}
+
+// ---------------------------------------------------------------------------
+// Selection and info panel
+// ---------------------------------------------------------------------------
+let selected = null;
+
+function selectPoint(index) {
+  if (selected !== null && pointMeshes[selected]) {
+    const prev = pointMeshes[selected];
+    prev.material.color.setHex(prev.userData.baseColor);
+    prev.scale.setScalar(prev.userData.baseScale);
+  }
+  selected = (index === null || index === undefined) ? null : index;
+
+  if (selected === null) {
+    clearFrustum();
+    updateInfo(null);
+    return;
+  }
+
+  const mesh = pointMeshes[selected];
+  mesh.material.color.setHex(0xffd166);
+  mesh.scale.setScalar(mesh.userData.baseScale * 1.9);
+  drawFrustum(DATA.points[selected]);
+  updateInfo(DATA.points[selected]);
+}
+
+function fmt3(a) {
+  return `(${a[0].toFixed(2)}, ${a[1].toFixed(2)}, ${a[2].toFixed(2)})`;
+}
+
+function updateInfo(p) {
+  const title = document.getElementById('info-title');
+  const body = document.getElementById('info-body');
+  if (!p) {
+    title.textContent = 'No point selected';
+    body.className = 'muted';
+    body.innerHTML = 'Click a point to show its camera frustum.';
+    return;
+  }
+  body.className = '';
+  const kind = p.photo ? `Photo waypoint ${p.photo_number}` : `Transit point ${p.i}`;
+  title.textContent = kind;
+  const range = Math.hypot(p.aim[0] - p.p[0], p.aim[1] - p.p[1], p.aim[2] - p.p[2]);
+  const rows = [
+    ['Position', fmt3(p.p)],
+    ['Yaw', `${p.yaw.toFixed(2)}°`],
+    ['Tilt', `${p.tilt.toFixed(2)}°`],
+    ['Aim', fmt3(p.aim)],
+    ['Range', `${range.toFixed(2)} m`],
+    ['Steel clearance', p.clear == null ? '—' : `${p.clear.toFixed(2)} m`],
+    ['Wire clearance', p.wire == null ? '—' : `${p.wire.toFixed(2)} m`],
+  ];
+  if (p.cumulative != null) rows.push(['Path distance', `${p.cumulative.toFixed(2)} m`]);
+  if (p.leg != null) rows.push(['Leg length', `${p.leg.toFixed(2)} m`]);
+  body.innerHTML = `<div class="grid">${rows.map(([k, v]) => `<span>${k}</span><code>${v}</code>`).join('')}</div>`;
+}
+
+// ---------------------------------------------------------------------------
+// Click / hover picking
+// ---------------------------------------------------------------------------
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let pointerDown = null;
+
+function pick(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const visible = hitMeshes.filter(m => m.visible);
+  const hits = raycaster.intersectObjects(visible, false);
+  return hits.length ? hits[0].object.userData.index : null;
+}
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  pointerDown = { x: e.clientX, y: e.clientY };
+});
+
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!pointerDown) return;
+  const dx = e.clientX - pointerDown.x;
+  const dy = e.clientY - pointerDown.y;
+  pointerDown = null;
+  if (dx * dx + dy * dy > 25) return;  // an orbit/pan drag, not a click
+  selectPoint(pick(e.clientX, e.clientY));
+});
+
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.buttons) return;
+  renderer.domElement.style.cursor = pick(e.clientX, e.clientY) !== null ? 'pointer' : 'grab';
+});
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') selectPoint(null);
+});
+
+// ---------------------------------------------------------------------------
+// UI controls
+// ---------------------------------------------------------------------------
+const showPhotos = document.getElementById('showPhotos');
+const showTransit = document.getElementById('showTransit');
+const showTraj = document.getElementById('showTraj');
+const showTower = document.getElementById('showTower');
+
+function applyFilters() {
+  pointMeshes.forEach((m, i) => {
+    const p = DATA.points[i];
+    const on = p.photo ? showPhotos.checked : showTransit.checked;
+    m.visible = on;
+    hitMeshes[i].visible = on;
+  });
+  if (selected !== null && !pointMeshes[selected].visible) selectPoint(null);
+  if (tower) tower.visible = showTower.checked;
+  if (trajLine) trajLine.visible = showTraj.checked;
+}
+showPhotos.addEventListener('change', applyFilters);
+showTransit.addEventListener('change', applyFilters);
+showTower.addEventListener('change', applyFilters);
+showTraj.addEventListener('change', applyFilters);
+
+document.getElementById('clearSelection').addEventListener('click', () => selectPoint(null));
+
+function resetView() {
+  controls.target.copy(sceneCenter);
+  const dir = new THREE.Vector3(1.6, -2.0, 1.15).normalize();
+  camera.position.copy(sceneCenter).addScaledVector(dir, sceneRadius * 2.3);
+  camera.near = Math.max(0.1, sceneRadius / 200);
+  camera.far = Math.max(500, sceneRadius * 30);
+  camera.updateProjectionMatrix();
+  controls.update();
+}
+document.getElementById('resetView').addEventListener('click', resetView);
+
+// ---- in-app browsing: waypoints (.npz) ----
+async function uploadWaypoints(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const ab = await file.arrayBuffer();
+  try {
+    const r = await fetch('/upload-waypoints?name=' + encodeURIComponent(file.name), {
+      method: 'POST', body: ab
+    });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || 'upload failed');
+    location.reload();  // re-embed the new waypoints (trajectory stays in server memory)
+  } catch (e) {
+    alert('Failed to load waypoints: ' + e.message);
+  }
+  input.value = '';
+}
+
+// ---- in-app browsing: trajectory (.csv) ----
+async function uploadTrajectory(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const ab = await file.arrayBuffer();
+  try {
+    const r = await fetch('/upload-trajectory', { method: 'POST', body: ab });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || 'upload failed');
+    await loadTrajectoryData();
+    await refreshStatus();
+  } catch (e) {
+    alert('Failed to load trajectory: ' + e.message);
+  }
+  input.value = '';
+}
+
+async function loadTrajectoryData() {
+  try {
+    const r = await fetch('/trajectory-data');
+    if (!r.ok) return;
+    const data = await r.json();
+    console.log('[viewer] trajectory data loaded, samples:', data.x?.length);
+    drawTrajectory(data);
+  } catch (e) {
+    console.error('[viewer] failed to load trajectory:', e);
+  }
+}
+
+async function refreshStatus() {
+  try {
+    const r = await fetch('/status');
+    if (!r.ok) return;
+    const st = await r.json();
+    const el = document.getElementById('loadStatus');
+    const parts = [];
+    if (st.waypoints) parts.push('Waypoints: ' + st.waypoints);
+    if (st.trajectory) parts.push('Trajectory: ' + st.trajectory);
+    el.textContent = parts.length ? parts.join('  •  ') : 'Nothing loaded yet';
+    console.log('[viewer] status:', st);
+    // Trajectory survives a waypoint reload because it lives in server memory.
+    if (st.trajectory && !window.TRAJECTORY) await loadTrajectoryData();
+  } catch (e) {
+    console.error('[viewer] refreshStatus error:', e);
+  }
+}
+
+document.getElementById('btnWaypoints').addEventListener('click', () => {
+  document.getElementById('fileWaypoints').click();
+});
+document.getElementById('btnTrajectory').addEventListener('click', () => {
+  document.getElementById('fileTrajectory').click();
+});
+document.getElementById('fileWaypoints').addEventListener('change', e => uploadWaypoints(e.target));
+document.getElementById('fileTrajectory').addEventListener('change', e => uploadTrajectory(e.target));
+
+document.querySelectorAll('input[name="trajMode"]').forEach(r => {
+  r.addEventListener('change', e => setTrajectoryMode(e.target.value));
+});
+
+const trajWidthInput = document.getElementById('trajWidth');
+trajWidthInput.addEventListener('input', e => setTrajectoryWidth(trajWidthInput.value));
+
+// ---------------------------------------------------------------------------
+// Title and animation
+// ---------------------------------------------------------------------------
+document.getElementById('title-text').textContent = DATA.title || 'Waypoint viewer';
+document.getElementById('title-source').textContent = DATA.source || '';
+
+refreshStatus();
+
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+resetView();
+animate();
+</script>
+</body>
+</html>

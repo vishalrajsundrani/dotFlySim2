@@ -1,0 +1,49 @@
+source:
+  mesh: p132_pk_5cm
+  run: lm3_sp3
+  path_file: outputs/helix/p132_pk_5cm/lm3_sp3/path.npz
+  preset: p132_pk
+frame:
+  origin: tower base centre, ground level (z = 0)
+  x: along the transmission line
+  y: across the transmission line
+  z: up
+  units: metres
+  yaw: degrees, from +x towards +y (aircraft heading; roll locked)
+  tilt: degrees above horizontal, negative = down; gimbal range [-90, +35]
+counts:
+  path_points: 315
+  photo_waypoints: 63
+  transit_points: 252
+  photo_stations_within_0p2m: 57
+coverage:
+  external_area_m2: 68.6
+  seen_area_m2: 59.559
+  fraction_of_external_surface: 0.8682
+  by_orientation:
+    across the line (faces the lanes): 0.9908
+    along the line (up/down span): 0.8466
+    upward: 0.9628
+    downward: 0.0
+path:
+  length_m: 583.3
+  flight_time_flythrough_min: 3.97
+  capture_points: 63
+  height_min_m: 2.31
+  height_max_m: 41.1
+  turns_over_90_deg: 21
+  min_steel_clearance_m: 10.07
+  min_wire_clearance_m: 10.06
+  min_earthwire_clearance_m: 6.37
+  all_clear: 1
+timing_reference:
+  cruise_m_s: 3.0
+  accel_m_s2: 2.0
+  settle_s: 1.5
+  photo_s: 1.0
+  note: reference only; the path.npz has geometry, not an optimised time profile
+notes:
+- The first and last points are inspection-path endpoints, not the take-off pad.
+- Photo poses can repeat a station with a different gimbal aim; station_id groups
+  those within 0.2 m.
+- The path is already checked against steel, conductors and the earthwire.

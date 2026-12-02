@@ -1,0 +1,32 @@
+source:
+  mesh: p132_pk_5cm
+  run: outward_patch_gsd1.5_w10
+  viewpoints_file: outputs/viewpoints/p132_pk_5cm/outward_patch_gsd1.5_w10/viewpoints.npz
+  solution_file: outputs/setcover/p132_pk_5cm/outward_patch_gsd1.5_w10/solution.npz
+frame:
+  origin: tower base centre, ground level (z = 0)
+  x: along the transmission line
+  y: across the transmission line
+  z: up
+  units: metres
+  yaw: degrees, from +x towards +y (aircraft heading; roll locked)
+  tilt: degrees above horizontal, negative = down; gimbal range [-90, +35]
+counts:
+  photo_waypoints: 104
+  path_points: 104
+coverage:
+  coverable_patches: 7475
+  coverable_area_m2: 42.0
+  fraction_of_coverable_patches: 1.0
+  fraction_of_external_surface: null
+path:
+  length_m: 345.541
+  note: straight-line order from the pad; legs are NOT safety-checked
+notes:
+- This is the minimum set-cover photo set, not a flyable route.
+- It covers 100% of the patches reachable under the 10 m steel clearance and 1.5 mm/px
+  GSD limit.
+- Straight legs between these poses can pass through steel or conductors; route them
+  before flying.
+- Order is nearest-neighbour + 2-opt from the pad (0, -30, 0); no return-to-pad leg
+  is included.

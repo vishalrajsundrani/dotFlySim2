@@ -290,6 +290,22 @@ class RosWatcher:
         except Exception:
             return []
 
+    def topic_names(self) -> list[str]:
+        """
+        Every topic on the live graph, sorted.
+
+        The recording screen asks for this so a hand-typed selection can say
+        how many topics it matches BEFORE a bag is created -- a typo that
+        records nothing is otherwise discovered a week later. Same rule as the
+        service list: asked of the graph, never remembered.
+        """
+        if self._node is None:
+            return []
+        try:
+            return sorted(n for n, _ in self._node.get_topic_names_and_types())
+        except Exception:
+            return []
+
     def publish_cameras(self, enabled: list[str], active: str = "") -> None:
         """Tell the camera manager exactly which lenses should be rendering."""
         if self._cameras is None:
@@ -333,13 +349,34 @@ class RosWatcher:
         rather than something walkerd has to be told. Asking the graph also
         survives a bridge restart, where any state walkerd had cached would be
         stale and confidently wrong.
+
+        ONLY THE BRIDGE COUNTS. camera_manager subscribes to every lens that
+        is rendering, so counting subscribers on the sim topic says "streaming
+        now" for any direction the operator has merely switched on -- even
+        while the wrapper stream is silent. The two decisions are different,
+        and the screen must not merge them: rendering is walker's, streaming
+        is start_perception's. Subscriptions are therefore filtered to the
+        bridge's node, which is the one that repoints and enables the pair.
         """
         node = getattr(self, "_node", None)
         if node is None or not pairs:
             return ""
+
+        info_of = getattr(node, "get_subscriptions_info_by_topic", None)
         for direction, topics in pairs.items():
             try:
-                if topics and all(node.count_subscribers(t) > 0 for t in topics):
+                if not topics:
+                    continue
+                if info_of is not None:
+                    streaming = all(
+                        any(info.node_name == "simty_bridge" for info in info_of(t))
+                        for t in topics)
+                else:
+                    # Older rclpy: no per-node subscription view. Fall back to
+                    # the raw count, which can still be fooled by the camera
+                    # manager but is better than reporting nothing.
+                    streaming = all(node.count_subscribers(t) > 0 for t in topics)
+                if streaming:
                     return direction
             except Exception:
                 return ""

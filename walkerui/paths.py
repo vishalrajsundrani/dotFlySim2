@@ -64,6 +64,33 @@ class Mount:
 # is expensive and stable (see the Dockerfile header); this is the other half
 # of that bargain. A world, a drone, a mission or a bag is added by putting a
 # folder in one of these directories — never by rebuilding.
+#
+# THE COLCON WORKSPACE IS MOUNTED TOO, which is the one exception to the rule
+# above: build/ and install/ are not things an operator chooses, they are what
+# a build produced. They are mounted anyway, because the container's writable
+# layer is deleted by `walker down --rm` and `walker up --recreate`, and a
+# lost workspace means every mission is rebuilt from scratch (and px4_msgs is
+# no longer there at all, since the image's copy went with the mount).
+#
+# KEYS ARE NAMED so dockerctl can seed them: see SEEDS below.
+WS = REPO / "ws"
+
+MOUNT_BUILD = Mount(
+    WS / "build",
+    f"{WORKSPACE}/build",
+    "rw",
+    "colcon's build tree, on the host so a rebuild survives a new container",
+    required=False,
+)
+
+MOUNT_INSTALL = Mount(
+    WS / "install",
+    f"{WORKSPACE}/install",
+    "rw",
+    "colcon's install tree; seeded from the image on the first start",
+    required=False,
+)
+
 MOUNTS: tuple[Mount, ...] = (
     Mount(
         REPO / "models",
@@ -114,11 +141,19 @@ MOUNTS: tuple[Mount, ...] = (
         "compose_sim.py and the probes",
     ),
     Mount(
+        REPO / "ros2_looker",
+        f"{HOME}/ros2_looker",
+        "ro",
+        "the ./walker topics terminal browser (rclpy + curses)",
+    ),
+    Mount(
         REPO / "config",
         f"{WORKSPACE}/config",
         "rw",
         "dds.xml, the bridge.yaml template, rviz configs",
     ),
+    MOUNT_BUILD,
+    MOUNT_INSTALL,
     Mount(
         REPO / "bags",
         f"{HOME}/bags",
@@ -144,6 +179,20 @@ MOUNTS: tuple[Mount, ...] = (
 # from the host -- a confusing permission error much later. So they are made
 # here, as this user, before the container starts.
 AUTOCREATE = tuple(m.host for m in MOUNTS if not m.required)
+
+# ── workspace seeding ────────────────────────────────────────────────────────
+# The image builds px4_msgs and psdk_interfaces into ~/ws/install, and every
+# project compiles against them. A bind mount over that path HIDES the image's
+# copy, so an empty host directory would turn the first build into
+# "px4_msgs not found" -- a failure a long way from its cause.
+#
+# (mount, the file that proves the host directory has been filled). The first
+# start copies these out of the container (or the image) before mounting;
+# every later start finds them already there. See dockerctl.seed_workspace.
+SEEDS: tuple[tuple[Mount, str], ...] = (
+    (MOUNT_BUILD, "COLCON_IGNORE"),
+    (MOUNT_INSTALL, "setup.bash"),
+)
 
 
 def socket_path() -> Path:

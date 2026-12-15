@@ -38,6 +38,7 @@ log pane lag by kilobytes.
 
 from __future__ import annotations
 
+import base64
 import errno
 import fcntl
 import os
@@ -65,6 +66,7 @@ FAILED = "failed"
 LOG_DIR = "/tmp/walker"
 RING = 5000          # lines kept in memory per unit, for attach replay
 REPLAY = 200         # lines a newly attached terminal is shown
+RAW_HISTORY_BYTES = 256 * 1024   # recent raw pty bytes, for full-screen attachers
 
 
 @dataclass
@@ -103,6 +105,10 @@ class UnitSpec:
     # Units that must be running first, and units that may not be.
     depends_on: list[str] = field(default_factory=list)
     description: str = ""
+    # A full-screen terminal program (the ROS 2 looker) writes escape
+    # sequences, not lines.  Keep its pty bytes intact and broadcast them as
+    # raw chunks rather than splitting them into log lines.
+    raw_output: bool = False
 
 
 class Unit:
@@ -122,6 +128,12 @@ class Unit:
         self._proc: subprocess.Popen | None = None
         self._reader: threading.Thread | None = None
         self._lock = threading.RLock()
+        # Recent raw pty chunks for full-screen units, replayed when a
+        # terminal attaches after the program has already drawn.
+        self._raw_lock = threading.RLock()
+        self._raw_history: deque[tuple[int, bytes]] = deque()
+        self._raw_bytes = 0
+        self._raw_seq = 0
         os.makedirs(LOG_DIR, exist_ok=True)
         self.log_path = os.path.join(LOG_DIR, f"{spec.name}.log")
 
@@ -177,6 +189,10 @@ class Unit:
             # "Package not found | Package not found", one from each attempt.
             self.ring.clear()
             self.cpu.reset()
+            with self._raw_lock:
+                self._raw_history.clear()
+                self._raw_bytes = 0
+                self._raw_seq = 0
             self._set_state(STARTING)
 
             # A pty, not a pipe -- see the module docstring.
@@ -325,6 +341,19 @@ class Unit:
         if self._master is not None:
             self._set_winsize(self._master, rows, cols)
 
+    def raw_history(self) -> tuple[bytes, int]:
+        """The recent raw pty output and the sequence number of its last chunk."""
+        with self._raw_lock:
+            data = b"".join(chunk for _, chunk in self._raw_history)
+            return data, self._raw_seq
+
+    def _failure_tail(self) -> str:
+        tail = " | ".join(list(self.ring)[-3:])
+        if not tail and self.spec.raw_output:
+            raw, _ = self.raw_history()
+            tail = self._plain_text(raw[-4096:])
+        return tail
+
     @staticmethod
     def _set_winsize(fd: int, rows: int, cols: int) -> None:
         try:
@@ -332,13 +361,20 @@ class Unit:
         except OSError:
             pass
 
+    @staticmethod
+    def _plain_text(raw: bytes) -> str:
+        text = raw.decode("utf-8", "replace")
+        text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", " ", text)
+        return " ".join(text.split())
+
     def _pump(self) -> None:
         """Read the pty, fan out to the ring, the file, and the dashboard."""
         buf = b""
+        read_size = 16384 if self.spec.raw_output else 65536
         with open(self.log_path, "ab", buffering=0) as logf:
             while True:
                 try:
-                    chunk = os.read(self._master, 65536)
+                    chunk = os.read(self._master, read_size)
                 except OSError as e:
                     # EIO is the normal end: the child closed the pty.
                     if e.errno not in (errno.EIO, errno.EBADF):
@@ -347,6 +383,21 @@ class Unit:
                 if not chunk:
                     break
                 logf.write(chunk)
+                if self.spec.raw_output:
+                    with self._raw_lock:
+                        self._raw_seq += 1
+                        seq = self._raw_seq
+                        self._raw_history.append((seq, chunk))
+                        self._raw_bytes += len(chunk)
+                        while (self._raw_bytes > RAW_HISTORY_BYTES
+                               and self._raw_history):
+                            _, old = self._raw_history.popleft()
+                            self._raw_bytes -= len(old)
+                    self.on_event({
+                        "ev": "pty", "unit": self.spec.name, "seq": seq,
+                        "data": base64.b64encode(chunk).decode("ascii"),
+                    })
+                    continue
                 buf += chunk
                 *lines, buf = buf.split(b"\n")
                 for raw in lines:
@@ -379,7 +430,7 @@ class Unit:
                 if code == 0:
                     self._set_state(STOPPED, "completed")
                 else:
-                    tail = " | ".join(list(self.ring)[-3:])
+                    tail = self._failure_tail()
                     self._set_state(FAILED, f"exited with code {code}: {tail[:200]}")
             self._close_master()
 

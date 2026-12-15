@@ -41,7 +41,82 @@ SCOPES = {
     "all": "every topic on the graph, including /fmu and raw Gazebo",
 }
 
+# ── custom selections ────────────────────────────────────────────────────────
+#
+# A scope is a coarse answer to "what should this bag contain?". Sometimes the
+# answer is exact: these topics, or every topic whose name starts with this and
+# ends with that. Both are spelled out HERE, not in walker, so the screen and
+# the recorder cannot disagree about what was asked for.
+#
+# PATTERN SYNTAX: `prefix*@*postfix`.
+#
+# The `*@*` is a SEPARATOR, not two wildcards: `/drone/camera/*@*image_raw`
+# means "starts with /drone/camera/ and ends with image_raw". Either half may
+# be empty -- `*@*image_raw` is a postfix-only selection, `/fmu/out/*@*` a
+# prefix-only one -- which is exactly what "if the postfix is missing, go with
+# the prefix" needs. A bare `@` is accepted too, because it is what people type
+# when they leave the asterisks off.
+
+PATTERN_SEPARATOR = "*@*"
+
+# Deliberately strict: these strings end up inside a shell command and inside
+# a regex. Topic characters only, plus the pattern's own `*` and `@`, means
+# neither quoting nor escaping can be defeated by what someone types.
+_PATTERN_OK = re.compile(r"^[A-Za-z0-9_/@*~.\-]*$")
+_TOPIC_OK = re.compile(r"^/[A-Za-z0-9_/]*[A-Za-z0-9_]$")
+
 _NAME_OK = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+
+
+def pattern_parts(pattern: str) -> tuple[str, str]:
+    """`prefix*@*postfix` -> (prefix, postfix). Either may be empty."""
+    p = (pattern or "").strip()
+    if PATTERN_SEPARATOR in p:
+        left, _, right = p.partition(PATTERN_SEPARATOR)
+    elif "@" in p:
+        left, _, right = p.partition("@")
+    else:
+        left, right = p, ""
+    # The asterisks around the separator are part of the separator. Stripping
+    # them means `/fmu/out/*@*` and `/fmu/out/@` describe the same thing, so a
+    # half-remembered syntax still does what the operator meant.
+    return left.strip().strip("*"), right.strip().strip("*")
+
+
+def pattern_regex(pattern: str) -> str:
+    """A topic regex for a pattern, or "" when it selects nothing at all."""
+    left, right = pattern_parts(pattern)
+    if not left and not right:
+        return ""
+    if not left:
+        return f".*{re.escape(right)}$"
+    if not right:
+        return f"^{re.escape(left)}.*"
+    return f"^{re.escape(left)}.*{re.escape(right)}$"
+
+
+def valid_pattern(pattern: str) -> str:
+    """Return "" or a reason a pattern cannot be used."""
+    p = (pattern or "").strip()
+    if not p:
+        return "no pattern given"
+    if not _PATTERN_OK.match(p):
+        return ("a pattern may hold topic characters, '/', '*', '@', '.' and "
+                "'-' only")
+    if not pattern_regex(p):
+        return "give a prefix, a postfix, or both"
+    return ""
+
+
+def valid_topics(topics: list[str]) -> str:
+    """Return "" or a reason an explicit topic list cannot be used."""
+    if not topics:
+        return "no topics given"
+    bad = [t for t in topics if not _TOPIC_OK.match(t)]
+    if bad:
+        return ("not a fully-qualified topic name: " + ", ".join(bad[:3]) +
+                " (names start with '/')")
+    return ""
 
 
 def valid_name(name: str) -> str:
@@ -202,7 +277,9 @@ def detail(name: str) -> dict:
 WRAPPER = "/wrapper/psdk_ros2"
 
 
-def record_argv(name: str, scope: str, services: list[str] | None = None) -> list[str]:
+def record_argv(name: str, scope: str, services: list[str] | None = None,
+                topics: list[str] | None = None,
+                pattern: str = "") -> list[str]:
     """
     `ros2 bag record`, filtered by scope, writing straight into bags/.
 
@@ -212,9 +289,23 @@ def record_argv(name: str, scope: str, services: list[str] | None = None) -> lis
     service through its <service>/_service_event topic, which is HIDDEN (a path
     segment starting with _), so --regex does not reach it and the names have
     to be passed explicitly.
+
+    A CUSTOM SELECTION WINS OVER THE SCOPE. `topics` is an exact list and
+    `pattern` is the prefix/postfix form; either one replaces the scope's
+    filter entirely, because "record these" and "record everything under
+    /wrapper" are different questions and answering both at once would record
+    the union of two intents.
     """
     out = os.path.join(BAGS, name)
-    if scope == "all":
+    if topics:
+        filt = "--topics " + " ".join(topics)
+    elif pattern:
+        # `^$` matches nothing. valid_pattern() has already refused an empty
+        # pattern, so this can only trigger on a bug -- and a bug that records
+        # NOTHING is far better than one that records everything, which is what
+        # an empty --regex would do.
+        filt = f"--regex '{pattern_regex(pattern) or '^$'}'"
+    elif scope == "all":
         filt = "--all"
     elif scope == "wrapper-nocam":
         filt = (f"--regex '^{WRAPPER}/' "
@@ -226,10 +317,17 @@ def record_argv(name: str, scope: str, services: list[str] | None = None) -> lis
     if scope != "all" and services:
         svc = " --services " + " ".join(services)
 
+    if topics:
+        what = f"{len(topics)} chosen topic(s)"
+    elif pattern:
+        what = f"pattern {pattern}"
+    else:
+        what = SCOPES.get(scope, scope)
+
     return ["/bin/bash", "-c",
             "set +u; source /opt/ros/jazzy/setup.bash; "
             "source $HOME/ws/install/setup.bash 2>/dev/null; "
-            f'echo "=== recording bags/{name} ({SCOPES.get(scope, scope)}) ==="; '
+            f'echo "=== recording bags/{name} ({what}) ==="; '
             f"exec ros2 bag record {filt}{svc} --storage mcap -o {out}"]
 
 

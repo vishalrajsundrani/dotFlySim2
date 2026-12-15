@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import signal
 import socket
 import subprocess
@@ -51,23 +52,16 @@ TOOLS = os.path.join(WS, "src", "tools")
 BRIDGE = os.path.join(WS, "src", "bridge")
 SIMSUPPORT = os.path.join(WS, "src", "simsupport")
 
-# Which bridge routes carry each camera group onto the wrapper surface.
-# Enabling a route makes the bridge SUBSCRIBE, which makes ros_gz_bridge
-# subscribe (lazy:true), which makes Gazebo render the sensor (always_on=false).
-# That chain is the whole reason a camera group can be switched mid-flight --
-# see SPIKE-1.
-# Which bridge route carries which INDIVIDUAL camera onto the wrapper surface.
-# Taken from the routes' own sim_topic in bridge/simty/registry.py; if a route
-# is repointed there, change it here too.
-VIDEO_ROUTE_TOPICS = {
-    "stereo_left_out":  "/drone/perception/front/left/image_raw",
-    "stereo_right_out": "/drone/perception/front/right/image_raw",
-}
+# Wrapper video routes are owned by the aircraft's own services:
+# start_perception decides which stereo direction streams, and
+# camera_setup_streaming decides whether a payload feed is on. walkerd must
+# NOT toggle the stereo routes from the render set -- doing so fights
+# start_perception's direction bookkeeping and can stop a stream the operator
+# did not touch. The payload route is kept in step with the chosen lens
+# because that is what makes "select a lens, see it on the wrapper surface"
+# true without an extra service call.
+PAYLOAD_ROUTE = "main_camera_out"
 
-CAMERA_ROUTES = {
-    "fisheye": ("stereo_left_out", "stereo_right_out"),
-    "payload": ("main_camera_out",),
-}
 RUNTIME = os.path.join(HOME, "gz_runtime")
 SOCKET = os.environ.get("WALKERD_SOCKET", "/run/walker/walkerd.sock")
 
@@ -124,6 +118,12 @@ class Daemon:
         self.server = Server(SOCKET, self.handle)
         self.selection = {"drone": "m4e", "world": "powerline",
                           "cameras": "none", "qgc_video": False,
+                          # The payload lens the aircraft feeds to
+                          # main_camera_stream. From walker.toml's
+                          # [cameras] main_stream_default, so the wrapper has a
+                          # picture as soon as a payload lens is rendered --
+                          # which is what "select a camera and see it" means.
+                          "active_lens": camreg.default_active_topic("m4e"),
                           # A Gazebo window by default: the usual reason to run
                           # a simulation is to watch it. CI and remote shells
                           # turn it off, and start_sim.sh falls back to
@@ -133,6 +133,15 @@ class Daemon:
         # every lens is individually controllable and a profile is only a
         # shortcut for a particular set.
         self.enabled_cameras: set[str] = set()
+        # Which stereo direction walkerd is trying to put on the wrapper, and
+        # the retry window for doing it. Rendering a pair is not enough for the
+        # wrapper topics to exist: start_perception is what repoints and enables
+        # the two outbound routes. walkerd asks for a rendered direction once
+        # and retries briefly while the bridge and Gazebo discover each other.
+        self._perception_target = ""
+        self._perception_topics: list[str] = []
+        self._perception_deadline = 0.0
+        self._perception_next = 0.0
         # Every project instance ever started this run, in start order --
         # "project#1", "project#2", ... Each lives as its own Unit in
         # self.units, named by this id; this list is just the ordering and
@@ -236,6 +245,24 @@ class Daemon:
             stop_timeout=12.0,
             description="RViz: TF, odometry, obstacle markers and any enabled camera",
             log_rules=[LogRule(r"error|Error|failed", "warn")],
+        ))
+
+        add(UnitSpec(
+            name="looker",
+            argv=["/bin/bash", "-c",
+                  "set +u; source /opt/ros/jazzy/setup.bash; "
+                  f"source {WS}/install/setup.bash 2>/dev/null; "
+                  f"export PYTHONPATH={HOME}${{PYTHONPATH:+:$PYTHONPATH}}; "
+                  "exec python3 -u -B -m ros2_looker"],
+            cwd=HOME,
+            env={"TERM": (os.environ.get("TERM")
+                          if os.environ.get("TERM") not in (None, "", "dumb")
+                          else "xterm-256color")},
+            ready=None,
+            stop_signal=signal.SIGINT,
+            stop_timeout=8.0,
+            description="ROS 2 topics/services browser (full-screen terminal)",
+            raw_output=True,
         ))
 
         add(UnitSpec(
@@ -528,11 +555,35 @@ class Daemon:
         if scope not in bagreg.SCOPES:
             return f"unknown scope '{scope}'"
 
+        # A CUSTOM SELECTION IS EITHER A LIST OR A PATTERN, NEVER BOTH. Two
+        # filters on one command would mean "--topics OR --regex", which is not
+        # what anyone asked for, and a bag holding the union of two intents is
+        # harder to explain after the fact than a refusal now.
+        topics = [t.strip() for t in (args.get("topics") or []) if t.strip()]
+        pattern = (args.get("pattern") or "").strip()
+        if topics and pattern:
+            return "give either a topic list or a pattern, not both"
+        if topics:
+            problem = bagreg.valid_topics(topics)
+            if problem:
+                return problem
+        if pattern:
+            problem = bagreg.valid_pattern(pattern)
+            if problem:
+                return problem
+
         # The wrapper service names, for --services. Asked of the live graph
         # rather than hard-coded, so a service added to the bridge is recorded
         # without anyone remembering to update a list here.
+        #
+        # A CUSTOM SELECTION ONLY BRINGS THEM ALONG WHEN IT COVERS THE WRAPPER.
+        # Recording /fmu topics and silently also capturing takeoff would be a
+        # surprise; recording wrapper topics without takeoff makes a bag that
+        # cannot be re-flown. So the operator's own selection decides.
         services: list[str] = []
-        if scope != "all":
+        custom = bool(topics or pattern)
+        if scope != "all" and ((not custom) or
+                               self._selection_covers_wrapper(topics, pattern)):
             services = self.watch.wrapper_service_names()
             if not services:
                 self.server.broadcast({
@@ -542,10 +593,38 @@ class Daemon:
                             "will not be recorded, only topics"})
 
         unit = self.units["record"]
-        unit.spec.argv = bagreg.record_argv(name, scope, services)
-        unit.spec.description = f"recording bags/{name} ({scope})"
+        unit.spec.argv = bagreg.record_argv(name, scope, services,
+                                            topics, pattern)
+        if topics:
+            what = (f"topics: {', '.join(topics[:2])}"
+                    f"{'…' if len(topics) > 2 else ''}")
+        elif pattern:
+            what = f"pattern {pattern}"
+        else:
+            what = scope
+        unit.spec.description = f"recording bags/{name} ({what})"
         self.selection["recording"] = name
         return ""
+
+    def _selection_covers_wrapper(self, topics: list[str], pattern: str) -> bool:
+        """
+        Does a custom selection include any of the wrapper surface?
+
+        Asked of the live graph when there is one. Without a graph (nothing
+        running yet) the pattern is matched against the wrapper namespace
+        itself, which is the only honest guess available -- and the service
+        list would be empty in that case anyway.
+        """
+        if topics:
+            return any(t.startswith(bagreg.WRAPPER + "/") for t in topics)
+        rx = bagreg.pattern_regex(pattern)
+        if not rx:
+            return False
+        live = self.watch.topic_names()
+        if live:
+            return any(re.search(rx, t) for t in live
+                       if t.startswith(bagreg.WRAPPER + "/"))
+        return bool(re.search(rx, bagreg.WRAPPER + "/_probe"))
 
     def _prepare_replay(self, args: dict) -> str:
         """Point the player at a bag, and get the bridge out of its way."""
@@ -662,13 +741,15 @@ class Daemon:
         if not verdict.allowed:
             return {"ok": False, "error": "locked", "reason": verdict.reason,
                     "hint": verdict.hint}
-        # The gate above has already refused this if the simulation is
-        # running: the camera set is chosen before a run and fixed for its
-        # duration, so a run's rendering cost cannot change underneath a
-        # mission that is being measured.
+        # "cameras" is editable at any time. Rendering is subscription-driven,
+        # so a change takes effect within a sensor period whether the
+        # simulation is up or not. The cost is real -- a 4K lens is hundreds of
+        # MP/s -- which is why the camera screen shows each row's marginal
+        # price rather than pretending every lens is equally cheap.
         #
-        # `live` stays, because a set chosen while stopped still has to be
-        # applied the moment the simulation comes up.
+        # `live` only says whether there is a manager and bridge to talk to
+        # now; a set chosen while stopped is applied when the simulation comes
+        # up (see _apply_cameras).
         live = "sim" in self.running()
         drone = self.selection.get("drone", "")
         known = {c["topic"] for c in camreg.catalogue(drone)}
@@ -680,6 +761,7 @@ class Daemon:
                 return {"ok": False, "error": "bad profile", "reason": profile}
             self.enabled_cameras = set(camreg.profile_topics(profile, drone))
             self.selection["cameras"] = profile
+            preferred = self.selection.get("active_lens", "")
         else:
             for topic in args.get("on", []):
                 if topic in known:
@@ -696,15 +778,50 @@ class Daemon:
             # saying "fisheye" when three lenses are on would be a lie.
             self.selection["cameras"] = self._profile_name()
 
+            # The payload lens just switched on becomes the feed; that is what
+            # the operator pointed at. With no new payload lens, keep the
+            # current one if it survived, otherwise fall back to the manifest's
+            # default.
+            newly = self.enabled_cameras - before
+            added_payload = sorted(t for t in newly if "/camera/" in t)
+            preferred = (added_payload[-1] if added_payload
+                         else self.selection.get("active_lens", ""))
+
         if args.get("active"):
-            self.selection["active_lens"] = args["active"]
             # Something has to be rendering for it to feed anything.
             self.enabled_cameras.add(args["active"])
+            preferred = args["active"]
+
+        self.selection["active_lens"] = self._pick_active(preferred)
+
+        # A direction the operator just completed is the one they want to see,
+        # even if another complete direction was already streaming. This is the
+        # difference between "FRONT is rendering" and "FRONT is the stream":
+        # the former only costs GPU time, the latter makes the wrapper topics
+        # appear. `newly` is what changed in THIS call, so a payload toggle
+        # does not silently switch the stereo direction.
+        newly = self.enabled_cameras - before
+        ready = [d for d in camreg.directions(drone, self.enabled_cameras)
+                 if d.get("on") and d.get("topics")]
+        # A direction row sends its exact pair. Prefer that over inferring a
+        # direction from "which pairs became complete": lenses are shared, so
+        # turning FRONT on can also complete LEFT if rl was already rendering,
+        # and the operator pointed at FRONT.
+        requested = set(args.get("on") or [])
+        exact = [d for d in ready
+                 if requested and set(d["topics"]) == requested]
+        if exact:
+            preferred_direction = exact[0]["direction"]
+        else:
+            turned_on = [d for d in ready
+                         if any(t in newly for t in d.get("topics", []))]
+            preferred_direction = (turned_on[-1]["direction"]
+                                   if turned_on else "")
 
         if live:
-            self._apply_cameras()
+            self._apply_cameras(preferred_direction)
 
-        added = sorted(self.enabled_cameras - before)
+        added = sorted(newly)
         removed = sorted(before - self.enabled_cameras)
         self.server.broadcast({"ev": "selection", **self.selection})
         self.server.broadcast({
@@ -744,20 +861,30 @@ class Daemon:
                      f"{bag['size_bytes']/1e6:.1f} MB - "
                      f"{'can fly back' if bag['can_fly'] else 'telemetry only'}")})
 
-    def _apply_cameras(self) -> None:
+    def _apply_cameras(self, preferred_direction: str = "") -> None:
         """
         Make the running simulation render exactly the chosen set.
 
         Called when a camera is switched AND when the simulation reaches
-        running, so a set chosen while it was down is honoured on start rather
-        than silently forgotten -- which is what "enable cameras before running"
-        has to mean to be worth anything.
+        running, so a set chosen while it was down is honoured on start, and a
+        set changed during a run takes effect without a restart.
+
+        `preferred_direction` is a stereo direction the operator just finished
+        switching on. It becomes the stream, instead of leaving whichever
+        direction happened to be streaming before.
         """
         unit = self.units["cameras"]
         if self.enabled_cameras and unit.state not in (RUNNING, STARTING):
             unit.start()
         elif not self.enabled_cameras and unit.alive:
             threading.Thread(target=unit.stop, daemon=True).start()
+
+        # Keep the feed pointer honest before publishing it. If the chosen
+        # lens was switched off, this falls back to the manifest's default (or
+        # to another payload lens that is still rendering), and clears it when
+        # no payload lens is on at all.
+        self.selection["active_lens"] = self._pick_active(
+            self.selection.get("active_lens", ""))
 
         # Published twice on purpose: once now, and once shortly after, because
         # the manager may only just have been started above and a latched
@@ -768,28 +895,145 @@ class Daemon:
             list(self.enabled_cameras),
             self.selection.get("active_lens", ""))).start()
 
-        # EACH BRIDGE ROUTE FOLLOWS ITS OWN CAMERA, not a group flag.
+        # THE STEREO ROUTES ARE NOT OURS TO TOGGLE.
         #
-        # This was a real bug. Both stereo routes were driven from one
-        # "any front fisheye is on" flag, but they subscribe to DIFFERENT
-        # topics -- stereo_left_out to front/left, stereo_right_out to
-        # front/right. Switching on front-left therefore enabled the route
-        # that subscribes to front-RIGHT, which made Gazebo render a camera
-        # walker was showing as off. And it could not be switched off again,
-        # because the flag only went false once BOTH were off.
-        #
-        # The symptom was "a camera, once on, is always on".
-        for key, topic in VIDEO_ROUTE_TOPICS.items():
-            on = topic in self.enabled_cameras
-            self.watch.send_control(
-                f"enable route={key} value={1 if on else 0}")
+        # start_perception owns them because it also owns which DIRECTION they
+        # point at. walkerd used to enable them from the render set, using
+        # /drone/perception/front/left and .../front/right after the model had
+        # renamed those sensors to fl/fr. The commands therefore never matched
+        # anything the bridge knew about -- and, worse, every camera change
+        # sent "disable" to a route start_perception may have just enabled.
+        # Rendering and streaming are different decisions; leave the streaming
+        # decision to the service that has the direction bookkeeping.
 
-        # main_camera_out is the exception: it reads the camera manager's
-        # /drone/camera/active/image_raw rather than a lens directly, so it
+        # The payload route is the exception: it reads the camera manager's
+        # /drone/camera/active/image_raw rather than one lens directly, so it
         # follows "is any payload lens on" rather than one topic.
         payload_on = any("/camera/" in t for t in self.enabled_cameras)
         self.watch.send_control(
-            f"enable route=main_camera_out value={1 if payload_on else 0}")
+            f"enable route={PAYLOAD_ROUTE} value={1 if payload_on else 0}")
+
+        self._request_perception(preferred_direction)
+
+    # ── perception streaming ─────────────────────────────────────────────────
+
+    def _request_perception(self, preferred_direction: str = "") -> None:
+        """
+        Ask for the rendered stereo direction that should reach the wrapper.
+
+        Rendering a pair only makes Gazebo produce frames. The two outbound
+        routes exist only after start_perception repoints and enables them, so
+        "select FRONT and start the bridge" would otherwise leave
+        perception_stereo_{left,right}_stream absent even though the sensors
+        are rendering. The aircraft has the same split -- an app calls the
+        service -- and this is the simulation doing that call for the operator
+        when they have plainly asked for a direction.
+
+        The choice, in order: the direction just switched on, whatever is
+        already streaming if its pair is still rendered, then FRONT. A mission
+        can still call start_perception itself; while its chosen direction is
+        rendered, this leaves it alone.
+        """
+        dirs = camreg.directions(self.selection.get("drone", ""),
+                                 self.enabled_cameras)
+        ready = {d["direction"]: list(d.get("topics") or [])
+                 for d in dirs if d.get("on") and d.get("topics")}
+        if not ready:
+            self._perception_target = ""
+            self._perception_topics = []
+            return
+
+        if preferred_direction in ready:
+            target = preferred_direction
+        else:
+            live = self.watch.perception_active(ready)
+            if live in ready:
+                target = live
+            else:
+                target = next((n for n in ("FRONT", "REAR", "LEFT", "RIGHT",
+                                           "DOWN") if n in ready),
+                              next(iter(ready)))
+
+        # Already streaming the direction we would ask for: asking again would
+        # run stop_both() and tear the pair down only to rebuild it, which the
+        # consumer sees as a flicker every time an unrelated camera changes.
+        if self.watch.perception_active({target: ready[target]}) == target:
+            self._perception_target = ""
+            self._perception_topics = []
+            return
+
+        changed = (target != self._perception_target or
+                   ready[target] != self._perception_topics)
+        self._perception_target = target
+        self._perception_topics = ready[target]
+        if not changed and time.monotonic() < self._perception_deadline:
+            return
+        self._perception_deadline = time.monotonic() + 20.0
+        self._perception_next = 0.0
+        self.server.broadcast({
+            "ev": "log", "unit": "cameras", "level": "info", "t": time.time(),
+            "text": f"perception: requesting {target} on the wrapper"})
+
+    def _perception_tick(self) -> None:
+        """
+        Drive the pending start_perception request until the bridge takes it.
+
+        The service is not instant with respect to discovery: Gazebo's
+        publisher for a newly rendered lens appears a moment after the camera
+        manager subscribes, and start_perception refuses a pair with no
+        publisher. Retrying for a few seconds is what turns "selected FRONT"
+        into a live wrapper topic without making the operator call the service
+        by hand.
+        """
+        if not self._perception_target:
+            return
+        now = time.monotonic()
+        if now >= self._perception_deadline:
+            self.server.broadcast({
+                "ev": "log", "unit": "cameras", "level": "warn", "t": time.time(),
+                "text": (f"perception: {self._perception_target} never started; "
+                         "check that its two lenses are rendering")})
+            self._perception_target = ""
+            self._perception_topics = []
+            return
+
+        target = self._perception_target
+        live = self.watch.perception_active({target: self._perception_topics})
+        if live == target:
+            self._perception_target = ""
+            self._perception_topics = []
+            return
+
+        # Do NOT treat "another direction is still live" as a mission override
+        # here. While switching, the bridge asynchronously disables the old
+        # pair, so the previous direction is still subscribable for a moment.
+        # Cancelling on that would abandon the request the operator just made.
+        # Once our target IS live this method clears itself, so a mission that
+        # later switches to another direction is never fought.
+
+        if now < self._perception_next:
+            return
+
+        self._perception_next = now + 4.0
+        self.watch.send_control(
+            "call route=start_perception "
+            f"arg.stereo_cameras_direction={target} arg.start_stop=1",
+            wait_for_bridge=0.6)
+
+    def _pick_active(self, preferred: str = "") -> str:
+        """
+        Choose the payload lens that feeds the wrapper's single camera stream.
+
+        Prefer the caller's choice, then the drone manifest's
+        main_stream_default, then any payload lens that is still rendering.
+        """
+        payload = {t for t in self.enabled_cameras if "/camera/" in t}
+        if preferred and preferred in payload:
+            return preferred
+        default = camreg.default_active_topic(self.selection.get("drone", ""))
+        if default in payload:
+            return default
+        return sorted(payload)[0] if payload else ""
 
     def _profile_name(self) -> str:
         """Name the current set if it happens to be one of the shortcuts."""
@@ -897,6 +1141,12 @@ class Daemon:
         if op == "bags":
             return {"ok": True, "bags": bagreg.listing(),
                     "scopes": bagreg.SCOPES}
+        if op == "scopes":
+            # What a recording can capture, straight from bags.SCOPES, plus the
+            # live topic list so walker can show a hand-typed selection's match
+            # count while it is being typed. One place decides both.
+            return {"ok": True, "scopes": bagreg.SCOPES,
+                    "topics": self.watch.topic_names()}
         if op == "bag_detail":
             bag = bagreg.detail(req.get("bag", ""))
             return ({"ok": True, "bag": bag} if bag else
@@ -939,16 +1189,25 @@ class Daemon:
             # it as an explicit op means walkerd can refuse a name that does
             # not exist, rather than leaving a terminal silently showing
             # nothing.
-            if req.get("unit") not in self.units:
+            unit = self.units.get(req.get("unit", ""))
+            if unit is None:
                 return {"ok": False, "error": "no such unit",
                         "reason": f"'{req.get('unit')}' is not a unit",
                         "hint": f"units: {', '.join(self.units)}"}
-            return {"ok": True, "attached": req.get("unit")}
+            return {"ok": True, "attached": unit.spec.name,
+                    "raw_output": unit.spec.raw_output,
+                    "state": unit.state}
         if op == "logs":
             unit = self.units.get(req.get("unit", ""))
             if unit is None:
                 return {"ok": False, "error": "no such unit"}
             n = int(req.get("lines", 200))
+            if unit.spec.raw_output:
+                import base64
+                raw, seq = unit.raw_history()
+                return {"ok": True, "lines": [], "raw": True,
+                        "data": base64.b64encode(raw).decode("ascii"),
+                        "seq": seq}
             return {"ok": True, "lines": list(unit.ring)[-n:]}
         if op == "input":
             unit = self.units.get(req.get("unit", ""))
@@ -1018,6 +1277,7 @@ class Daemon:
                             "t": time.time(),
                             "text": f"applied {len(self.enabled_cameras)} "
                                     "camera(s) chosen before start"})
+                    self._perception_tick()
                     sim_was, bridge_was = sim_now, bridge_now
                     # 5 Hz to the panel: fast enough to feel live, slow enough
                     # that the panel never repaints faster than a person reads.

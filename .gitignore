@@ -14,6 +14,17 @@ build/
 install/
 log/
 
+# ...except the mounted workspace directories themselves. They are bind mounts
+# (walkerui/paths.py), so they must exist in a fresh checkout: walker seeds
+# them from the image on the first start, and an EMPTY directory is what says
+# "not seeded yet". Their contents are build output and stay ignored.
+!ws/build/
+!ws/install/
+ws/build/*
+ws/install/*
+!ws/build/.keep
+!ws/install/.keep
+
 # Python
 __pycache__/
 *.pyc

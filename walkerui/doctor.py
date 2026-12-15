@@ -137,16 +137,26 @@ def _check_container(r: Report) -> None:
     # Every mount, checked from INSIDE -- the only place the answer is real.
     # A path can exist on the host and still be absent, or read-only, in the
     # container, and that difference is exactly what breaks a recording.
+    #
+    # A DIRECTORY TEST IS NOT ENOUGH. When a row is added to paths.MOUNTS, an
+    # existing container keeps the image's own copy of that path:
+    # /home/developer/ws/build exists either way, so `test -d` says "fine"
+    # about a bind mount that was never made. /proc/mounts is what
+    # distinguishes the two.
     bad: list[str] = []
     for m in paths.MOUNTS:
-        want_w = m.mode == "rw"
-        probe = f"test -d {m.container}" + (f" && test -w {m.container}" if want_w else "")
-        rc, _ = dockerctl.exec_(probe, ros=False, timeout=30)
+        probe = (f"grep -q ' {m.container} ' /proc/mounts "
+                 f"|| {{ echo not-mounted; exit 1; }}; "
+                 f"test -d {m.container} || {{ echo missing; exit 1; }}")
+        if m.mode == "rw":
+            probe += f"; test -w {m.container} || {{ echo not-writable; exit 1; }}"
+        rc, why = dockerctl.exec_(probe, ros=False, timeout=30)
         if rc != 0:
-            bad.append(f"{m.container} ({'not writable' if want_w else 'missing'})")
+            bad.append(f"{m.container} ({why or 'missing'})")
     if bad:
         r.add("mounts", FAIL, "; ".join(bad),
-              fix="walker down --rm && walker up   (mounts are fixed when a container is created)")
+              fix="walker down && walker up   (mounts are fixed when a container "
+                  "is created; stopping first lets walker seed ws/ from it)")
     else:
         r.add("mounts", OK, f"all {len(paths.MOUNTS)} present and writable as declared")
 

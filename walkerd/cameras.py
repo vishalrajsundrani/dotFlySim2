@@ -101,6 +101,31 @@ def _load() -> dict:
         return {}
 
 
+def default_active_topic(drone: str) -> str:
+    """
+    The payload topic the drone's manifest says feeds main_camera_stream.
+
+    walker.toml records it as ``lens/tier`` ("wide/videofhd"), which is how a
+    person reads the aircraft's default. The wrapper surface needs the ROS
+    topic, so the conversion lives here rather than in a second list that can
+    fall out of step with the manifest.
+    """
+    try:
+        import compose_sim
+        manifest = compose_sim.load_toml(os.path.join(MODELS, drone,
+                                                      "walker.toml"))
+    except (ImportError, OSError, SystemExit):
+        return ""
+
+    default = str((manifest.get("cameras") or {}).get("main_stream_default", ""))
+    lens, _, tier = default.strip().partition("/")
+    if not lens:
+        return ""
+    if tier:
+        return f"/drone/camera/{lens}/{tier}/image_raw"
+    return f"/drone/camera/{lens}/image_raw"
+
+
 def _from_models(drone: str) -> dict:
     """
     Read the camera sensors straight out of a drone's models.

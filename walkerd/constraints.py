@@ -71,9 +71,9 @@ REQUIRES: dict[str, tuple[str, ...]] = {
     # D3: every replay needs a live simulation, including a telemetry-only bag.
     "replay": ("sim", "bridge"),
     "bridge": ("sim",),
-    # rviz and record deliberately require nothing: watching an empty graph or
-    # recording one is useless but harmless, and refusing it would be a
-    # surprise with no upside.
+    # rviz, looker and record deliberately require nothing: watching an empty
+    # graph or recording one is useless but harmless, and refusing it would be
+    # a surprise with no upside.
 }
 
 # Warnings, not refusals: allowed, but the operator should know.
@@ -130,7 +130,7 @@ def flight_lock_holder(running: set[str]) -> str | None:
 
 def as_table() -> list[list[str]]:
     """The matrix, rendered for walker's help screen and for README.md."""
-    units = ["sim", "project", "replay", "record", "qgc", "rviz"]
+    units = ["sim", "project", "replay", "record", "qgc", "rviz", "looker"]
     rows = [["start \\ running"] + units]
     for want in units:
         row = [want]
@@ -208,30 +208,31 @@ SETTINGS: tuple[SettingRule, ...] = (
         "time, and loading it later is not possible. It also holds camera "
         "subscriptions open, which is why it is not simply always on"),
     SettingRule(
-        # DELIBERATELY NOT "anytime", though the mechanism would allow it.
+        # LIVE CAPABILITY, LIVE CONTROL.
         #
-        # Rendering is subscription-driven, so a lens CAN be switched during a
-        # flight -- SPIKE-1 measured exactly that, 18.8% to 106% CPU and back.
-        # The capability is still there and walkerd still applies a change
-        # live if one is made.
+        # Rendering is subscription-driven: a lens renders while something is
+        # subscribed to it and stops when the last subscriber goes away.
+        # SPIKE-1 measured the cost moving from 18.8% to 106% CPU and back, so
+        # switching a lens during a flight really does take effect immediately.
         #
-        # It is gated to "simulation stopped" as a matter of policy, not
-        # capability: switching a 4K lens on mid-flight takes GPU time away
-        # from the physics and can push the simulation below real time in the
-        # middle of a mission, which quietly changes the flight you were
-        # measuring. Choosing the camera set up front makes a run's cost
-        # constant for its whole duration.
-        "cameras", SIM_STOPPED, "which lenses render",
-        "the camera set is fixed for a run so its cost cannot change mid-flight; "
-        "choose it before starting, and it is applied the moment the simulation "
-        "comes up"),
+        # This used to be gated to "simulation stopped" as a matter of policy:
+        # the worry was that a 4K lens switched on mid-mission would take GPU
+        # time from the physics and push the simulation below real time,
+        # quietly changing the flight being measured. That is a real cost, but
+        # hiding the control made the camera screen lie about a capability the
+        # simulation has, and left no way to see a different lens without
+        # restarting the run. The screen now shows each row's marginal cost
+        # instead, so the price of a mid-flight toggle is visible before it is
+        # paid and the operator can decide.
+        "cameras", ANYTIME, "which lenses render",
+        "rendering follows subscriptions, so a lens can be switched at any time; "
+        "the marginal cost shown on the screen starts when it does"),
     # TWO CONTROLS, TWO TIMES, AND THEY ARE NOT THE SAME DECISION.
     #
-    # The rule above governs which LENSES RENDER, and is locked for a run
-    # because rendering cost must not change under a mission being measured.
-    # Which DIRECTION STREAMS is a different choice, made at run time by the
-    # aircraft's own start_perception service, and it has to stay open: a
-    # payload switches from FRONT to DOWN mid-flight on real hardware.
+    # The rule above governs which LENSES RENDER. Which DIRECTION STREAMS is a
+    # different choice, made at run time by the aircraft's own
+    # start_perception service, and it has to stay open: a payload switches
+    # from FRONT to DOWN mid-flight on real hardware.
     #
     # They meet in one place. start_perception can only select a direction
     # whose two lenses are among the ones this run is rendering, so the bridge
@@ -239,12 +240,19 @@ SETTINGS: tuple[SettingRule, ...] = (
     # they are absent. There is no rule here for it because walker does not
     # gate it; the gate lives where the service is served, in
     # registry._h_start_perception, which is also where a PSDK client meets it.
+    #
+    # A payload lens is the same kind of thing for the main feed: the lens
+    # must be rendering before it can be the active feed, but switching
+    # between lenses that are already on costs nothing and takes effect
+    # immediately.
     SettingRule(
-        "lens", SIM_STOPPED, "which payload lens feeds the stream",
-        "part of the camera set, and fixed for the same reason"),
+        "lens", ANYTIME, "which payload lens feeds the stream",
+        "the active feed is repointed immediately; only a lens that is "
+        "rendering can be selected"),
     SettingRule(
-        "tier", SIM_STOPPED, "photo, 4K, FHD or preview",
-        "part of the camera set, and fixed for the same reason"),
+        "tier", ANYTIME, "photo, 4K, FHD or preview",
+        "changing tier selects another sensor, so it starts rendering when "
+        "chosen; the main feed follows it"),
 )
 
 _BY_NAME = {r.name: r for r in SETTINGS}

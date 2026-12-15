@@ -223,6 +223,11 @@ RUN git clone https://github.com/eProsima/Micro-XRCE-DDS-Agent.git \
 #
 # Everything else that gets built — the C++ projects, the RViz panel — is
 # mounted and built by walker on demand, because those DO change.
+#
+# THIS COPY IS ALSO THE SEED. walker mounts ws/build and ws/install from the
+# host repository (walkerui/paths.py, SEEDS), and an empty host directory would
+# hide what is built here. The first `walker up` copies this workspace out to
+# the host before mounting it; see dockerctl.seed_workspace.
 # =============================================================================
 RUN mkdir -p /home/developer/ws/src /home/developer/ws/config
 

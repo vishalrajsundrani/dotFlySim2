@@ -16,6 +16,7 @@ depends on:
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -152,13 +153,150 @@ def allow_x11() -> str | None:
     return None if cp.returncode == 0 else "xhost failed; GUI windows may be refused"
 
 
-def start(force_recreate: bool = False) -> list[str]:
+def _rel(p: paths.Path) -> str:
+    """A path as the operator sees it: relative to the repository when it is in it."""
+    return str(p.relative_to(paths.REPO)) if p.is_relative_to(paths.REPO) else str(p)
+
+
+def container_binds() -> set[str] | None:
+    """
+    Destination paths the existing container actually has bind-mounted.
+
+    None means "could not ask" (no container, daemon hiccup), which is not the
+    same answer as "none" and must not be guessed at: assuming a match would
+    leave a workspace silently unshared, and assuming a mismatch would tear
+    down a healthy container.
+    """
+    out = _run(["inspect", "-f", "{{json .Mounts}}", paths.CONTAINER],
+               timeout=30, check=False)
+    if not out:
+        return None
+    try:
+        rows = json.loads(out)
+    except ValueError:
+        return None
+    return {r["Destination"] for r in rows if r.get("Destination")}
+
+
+def missing_binds() -> list[paths.Mount]:
+    """
+    Mount-table rows this container does NOT carry. Empty means all present.
+
+    BIND MOUNTS ARE FIXED WHEN A CONTAINER IS CREATED. Adding a row to the
+    table therefore does nothing to a container that already exists, and the
+    symptom is not an error but a lie: `~/ws/build` exists (the image made
+    one), writes inside it succeed, and the files never appear in the
+    repository. That is what made walker "copy from docker and to docker"
+    instead of sharing a directory, so it is detected here rather than
+    discovered later.
+    """
+    have = container_binds()
+    if have is None:
+        return []
+    return [m for m in paths.MOUNTS if m.container not in have]
+
+
+def binds_match() -> bool:
+    """Every mount in paths.MOUNTS is in the container. Unknown counts as yes."""
+    return not missing_binds()
+
+
+def running_units() -> list[str]:
+    """
+    Units walkerd reports as live right now. Empty if walkerd is not answering.
+
+    Used for one decision only: whether recreating the container to fix an old
+    mount table would destroy something the operator did not ask to destroy.
+    """
+    socket = paths.socket_path()
+    if not socket.exists():
+        return []
+    # Imported here so dockerctl never needs walkerd to exist, and so a broken
+    # socket cannot stop the container from being created.
+    from .client import Client
+    c = Client(str(socket))
+    try:
+        c.connect(timeout=2)
+        st = c.call("state", timeout=5)
+    except Exception:
+        return []
+    finally:
+        c.close()
+    return [u.get("name", "?") for u in st.get("units") or []
+            if u.get("state") in ("starting", "running", "stopping")]
+
+
+def seed_workspace(notes: list[str], force: bool = False) -> None:
+    """
+    Copy ws/build and ws/install out to the host before a mount hides them.
+
+    THE IMAGE BUILDS px4_msgs AND psdk_interfaces INTO ~/ws/install, and every
+    project compiles against them. Mounting an empty host directory over that
+    path would make the first build fail with "px4_msgs not found" -- a
+    failure a long way from its cause. So the directories are filled once,
+    before the container is created or removed:
+
+      * from the container that exists, which may hold projects built since
+        the image was made -- this is also what keeps them when a container is
+        about to be replaced;
+      * otherwise from a throwaway container made from the image, which only
+        exists to be read.
+
+    `force` ignores the marker and copies again. It is used for the one case
+    where the host copy may be behind the container: a container created
+    before these mounts existed, whose workspace has been changing in its own
+    layer the whole time. Anything built there since the last copy would be
+    lost the moment the mount is applied over it.
+
+    `docker cp` runs as THIS user, so the files end up owned by whoever will
+    write to them later. Doing it inside the container would leave them owned
+    by the container's uid instead.
+    """
+    todo = [(m, marker) for m, marker in paths.SEEDS
+            if force or not (m.host / marker).exists()]
+    if not todo:
+        return
+
+    st = state()
+    tmp = ""
+    if st.exists:
+        src, where = paths.CONTAINER, f"container '{paths.CONTAINER}'"
+    else:
+        tmp = f"{paths.CONTAINER}-seed"
+        _run(["rm", "-f", tmp], timeout=60, check=False)
+        _run(["create", "--name", tmp, paths.IMAGE, "true"], timeout=120)
+        src, where = tmp, f"image {paths.IMAGE}"
+
+    try:
+        for m, marker in todo:
+            m.host.mkdir(parents=True, exist_ok=True)
+            _run(["cp", f"{src}:{m.container}/.", str(m.host)], timeout=900)
+            if not (m.host / marker).exists():
+                raise DockerError(
+                    f"{where} does not contain {m.container}/{marker}, so "
+                    f"{m.host} cannot be seeded")
+            notes.append(
+                f"seeded {m.host.relative_to(paths.REPO)} from {where}"
+                if m.host.is_relative_to(paths.REPO) else
+                f"seeded {m.host} from {where}")
+    finally:
+        if tmp:
+            _run(["rm", "-f", tmp], timeout=60, check=False)
+
+
+def start(force_recreate: bool = False, keep_running: bool = False) -> list[str]:
     """
     Bring the container up, idempotently. Returns notes for the log.
 
     Detached with `sleep infinity` as PID 1, exactly as V1 settled on: the
     container must outlive any one terminal, so that closing the window a
     simulation was started from does not kill the simulation.
+
+    `keep_running` is for callers that only want to LOOK at the stack (the
+    dashboard, `walker topics`, a dump). A container created from an older
+    mount table is then left alone rather than torn down under a live
+    simulation; `walker up` does the opposite -- it recreates it, because
+    starting the container is exactly the moment to make it match the table.
     """
     notes: list[str] = []
 
@@ -180,10 +318,49 @@ def start(force_recreate: bool = False) -> list[str]:
         d.mkdir(parents=True, exist_ok=True)
 
     st = state()
+    stale = missing_binds() if st.exists else []
+
     if st.running and not force_recreate:
-        notes.append(f"container '{paths.CONTAINER}' already running -- reusing it")
-        return notes
+        if not stale:
+            notes.append(f"container '{paths.CONTAINER}' already running -- reusing it")
+            return notes
+
+        names = ", ".join(_rel(m.host) for m in stale[:4])
+        if len(stale) > 4:
+            names += f" and {len(stale) - 4} more"
+        busy = running_units()
+        if busy and keep_running:
+            notes.append(
+                f"container '{paths.CONTAINER}' was created before {names} were "
+                f"mounted, so write-through is OFF: what its units write there "
+                f"stays inside the container ({', '.join(busy)} are running). "
+                f"`./walker down && ./walker up` applies the mounts")
+            return notes
+        if busy:
+            raise DockerError(
+                f"container '{paths.CONTAINER}' does not mount {names}, and a "
+                f"container's mounts cannot be changed while it exists.\n"
+                f"  recreating it would stop: {', '.join(busy)}\n"
+                f"  stop them first, then start again:\n"
+                f"      ./walker down && ./walker up"
+            )
+        notes.append(
+            f"container '{paths.CONTAINER}' predates the current mount table "
+            f"({names}); recreating it so those directories are shared")
+
+    # BEFORE the removal below, which is the last chance to read the old
+    # container's workspace: after it, or after the mount is in place, the
+    # image's copy is unreachable. A stale container is copied in full, not
+    # just seeded: its workspace has been changing in its own layer, and the
+    # mount is about to hide every bit of it.
+    seed_workspace(notes, force=bool(stale))
+
     if st.exists:
+        if st.running:
+            busy = running_units()
+            if busy:
+                notes.append("stopping the running container; these units end "
+                             "with it: " + ", ".join(busy))
         notes.append(f"removing the existing '{paths.CONTAINER}' container")
         _run(["rm", "-f", paths.CONTAINER], timeout=60)
 
@@ -221,6 +398,13 @@ def start(force_recreate: bool = False) -> list[str]:
     import time
     for _ in range(20):
         if state().running:
+            late = missing_binds()
+            if late:
+                raise DockerError(
+                    "the container started but docker did not apply: "
+                    + ", ".join(_rel(m.host) for m in late)
+                    + "\n  check `docker inspect " + paths.CONTAINER
+                    + " --format '{{json .Mounts}}'`")
             notes.append("container up")
             return notes
         time.sleep(1)
@@ -236,7 +420,8 @@ def stop(remove: bool = False) -> list[str]:
         return ["container removed"]
     if st.running:
         _run(["stop", paths.CONTAINER], timeout=120)
-        return ["container stopped (it still exists; `walker up` reuses it)"]
+        return ["container stopped (it still exists; `walker up` starts it again, "
+                "recreating it first if the mount table has changed)"]
     return ["container was already stopped"]
 
 
@@ -269,6 +454,62 @@ def exec_(cmd: str, timeout: float = 60, ros: bool = True, check: bool = False) 
     if check and cp.returncode != 0:
         raise DockerError(out.strip() or f"command failed inside the container: {cmd}")
     return cp.returncode, out.strip()
+
+
+# ── the ROS 2 topic/service looker ───────────────────────────────────────────
+
+
+LOOKER_CONTAINER_DIR = f"{paths.HOME}/ros2_looker"
+
+
+def ensure_looker_source() -> None:
+    """
+    Make sure the container can see ros2_looker/__main__.py.
+
+    Fresh containers get it through the bind mount in paths.MOUNTS.  A
+    container created before that mount existed still has no /home/developer/
+    ros2_looker, so copy the host folder in instead of forcing a container
+    recreate that could kill a running simulation.
+    """
+    # A mounted folder is live: the container sees host edits immediately.
+    rc, _ = exec_(f"grep -q ' {LOOKER_CONTAINER_DIR} ' /proc/mounts",
+                  ros=False, timeout=20)
+    if rc == 0:
+        return
+    src = paths.REPO / "ros2_looker"
+    if not src.is_dir():
+        raise DockerError(f"{src} is missing from the repository")
+    # Legacy container (predates the mount): copy the current host folder on
+    # every launch so edits are picked up there too.  Remove the old copy first
+    # so docker cp does not nest the source directory inside it.
+    exec_(f"rm -rf {LOOKER_CONTAINER_DIR}", ros=False, timeout=20)
+    _run(["cp", str(src), f"{paths.CONTAINER}:{LOOKER_CONTAINER_DIR}"], timeout=60)
+    rc, out = exec_(f"test -f {LOOKER_CONTAINER_DIR}/__main__.py", ros=False, timeout=20)
+    if rc != 0:
+        raise DockerError("could not install ros2_looker into the container: " +
+                          (out or "unknown error"))
+
+
+def looker_argv() -> list[str]:
+    """
+    argv for running the looker interactively inside the container.
+
+    Kept here rather than in __main__.py because both `./walker topics` and
+    any terminal-window opener need the same ROS overlay sourcing, workspace
+    overlay (for psdk_interfaces / px4_msgs types) and TERM passthrough.
+    """
+    prelude = (
+        "set +u; source /opt/ros/jazzy/setup.bash; "
+        f"[ -f {paths.WORKSPACE}/install/setup.bash ] && "
+        f"source {paths.WORKSPACE}/install/setup.bash; "
+        f"export PYTHONPATH={paths.HOME}${{PYTHONPATH:+:$PYTHONPATH}}; "
+        "exec python3 -B -m ros2_looker"
+    )
+    term = os.environ.get("TERM", "xterm-256color")
+    return engine() + [
+        "exec", "-it", "-e", f"TERM={term}",
+        paths.CONTAINER, "bash", "-c", prelude,
+    ]
 
 
 def walkerd_running() -> bool:

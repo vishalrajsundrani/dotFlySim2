@@ -849,7 +849,7 @@ def _video_routes(host, sim, Image) -> List[TopicRoute]:
       *_in   wrapper -> `/manifold/<name>`. Real payload video inside the
              simulation graph: watchable in RViz, recordable, or feedable to a
              perception node under test. A separate sim-side name so it never
-             collides with camera_switcher.py's own publishers.
+             collides with camera_manager.py's own publishers.
       *_out  simulated camera -> the wrapper's own topic name, so a PSDK or MSDK
              client sees a picture from the simulation.
 
@@ -1745,9 +1745,11 @@ def _h_camera_setup_streaming(request, response, bridge):
         DJI_LIVEVIEW_CAMERA_SOURCE_M4E_4K  = 3
 
     so those three are accepted and anything else is refused by name. The 4K
-    source really does change the stream: camera_switcher.py is told to switch
-    tier, so the published frames change size exactly as they do on the
-    aircraft. The recording bag_000026 shows the real main_camera_stream
+    source really does change the stream when that tier is rendering:
+    camera_manager.py follows /drone/camera/mode and repoints the active feed,
+    so the published frames change size exactly as they do on the aircraft. A
+    tier the camera screen has not enabled cannot be streamed; the manager logs
+    which topic is actually feeding instead of going silent. The recording bag_000026 shows the real main_camera_stream
     changing between 1440x1080 and 1920x1080 five times in 184 s with no
     change in frame_id, so a consumer that caches geometry from the first
     frame is already wrong on hardware; it should be wrong here too.
@@ -2059,7 +2061,7 @@ def _h_start_perception(request, response, bridge):
             False,
             f"{direction} is supported by the aircraft but nothing is rendering "
             f"{', '.join(missing)} in this session. Enable that direction on "
-            f"walker's camera screen before starting the simulation.",
+            f"walker's camera screen, then try again.",
         )
 
     # Tear down first: a live route keeps its old subscription otherwise.
@@ -2194,7 +2196,7 @@ def build_service_routes(settings) -> List[ServiceRoute]:
         # invention, and a mission written against it would fail on the
         # aircraft with "service not available" -- the exact failure this rig
         # exists to prevent. The aircraft selects a lens through zoom
-        # (camera_set_optical_zoom, which camera_switcher.py follows at the 3x
+        # (camera_set_optical_zoom, which camera_manager.py follows at the 3x
         # and 7x breakpoints) and selects a stream through camera_source on
         # camera_setup_streaming. Both are served.
         ServiceRoute("camera_get_type", "camera_get_type",
@@ -2323,7 +2325,7 @@ def build_service_routes(settings) -> List[ServiceRoute]:
         ServiceRoute("start_perception", "start_perception",
                      _psdk_srv("PerceptionStereoVisionSetup"), _h_start_perception,
                      group="config",
-                     notes="FRONT only in simulation; UP refused as on the M4E"),
+                     notes="streams any rendered direction; UP refused as on the M4E"),
     ]
 
     # THE POLICY IS A DEFAULT, SO IT GOES FIRST. With no Manifold there is no

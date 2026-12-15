@@ -34,7 +34,7 @@ simulation today and a real Matrice 4E tomorrow, unchanged.
 4. [What may run alongside what](#4-what-may-run-alongside-what)
 5. [When a setting may be changed](#5-when-a-setting-may-be-changed)
 6. [Cameras](#6-cameras)
-   · [choose what renders](#61-choose-what-renders-before-you-start)
+   · [choose what renders](#61-choose-what-renders-any-time)
    · [why a second direction is often free](#62-why-a-second-direction-is-often-free)
    · [rendering vs streaming](#63-rendering-is-not-the-same-as-streaming)
    · [switching from a mission](#64-switching-from-a-mission)
@@ -54,6 +54,25 @@ Everything you can *choose* is mounted from this repository and scanned on
 every start: `models/`, `worlds/`, `projects/`, `bridge/`, `config/`. Adding a
 world means putting a `.sdf` in `worlds/` and pressing `F5`. Nothing is baked
 into the image, so nothing needs a rebuild.
+
+The colcon workspace's output is mounted too: `ws/build/` and `ws/install/` in
+this repository become `~/ws/build` and `~/ws/install` in the container. Both
+directions are live — a build inside the container writes to the repository as
+it runs, and editing a file in `ws/` on the host is visible in the container
+immediately. That is also what keeps a mission's build when the container is
+replaced: `walker down --rm`, `walker up --recreate`, or a machine restart with
+the layer pruned no longer costs a rebuild. On the very first start walker
+copies the image's own `install/` (which holds `px4_msgs` and
+`psdk_interfaces`) into `ws/install/`, because the mount would otherwise hide
+it; the log says `seeded ws/install`. After that the host directory *is* the
+workspace, and `ws/` is gitignored except for the empty directories
+themselves.
+
+A container's mounts are fixed when it is created, so a container made before
+these rows existed cannot share them. Walker says so rather than leaving a
+directory that merely looks mounted: `./walker up` recreates such a container
+(refusing if units are running, which it would otherwise kill), and `./walker
+status` marks each row `(not mounted)` when the running container lacks it.
 
 **What is simulated faithfully**
 
@@ -156,6 +175,7 @@ back to a clone rather than failing ten minutes into the compile.
                       and confirming a separate container cannot see it
 ./walker status       container and mounts
 ./walker shell        an interactive shell inside the container
+./walker topics       live ROS 2 topic/service browser (alias: looker)
 ./walker dump         render one dashboard frame as text (for tests and CI)
 ```
 
@@ -174,6 +194,7 @@ back to a clone rather than failing ten minutes into the compile.
 | `w` `d` | world, drone |
 | `g` | Gazebo window on/off |
 | `t` | open a terminal on a unit |
+| `l` | start / stop the ROS 2 topic/service looker (opens its own terminal) |
 | `P` | probe every link now |
 | `F5` | rescan `models/ worlds/ projects/` |
 | `?` | keys |
@@ -189,11 +210,12 @@ In the **project picker**: **Enter** rebuilds and flies; **Shift+Enter** (or
 
 ### A terminal per unit
 
-`sim`, `bridge`, `rviz`, `qgc`, and every running project instance each open
-their own window the moment they start — PX4's live console, the bridge's
-route table, a mission's build and step transitions. Closing a window
-**detaches**; it does not stop the unit. Walker keeps showing the important
-lines from all of them in its own log pane.
+`sim`, `bridge`, `rviz`, `looker`, `qgc`, and every running project instance
+each open their own window the moment they start — PX4's live console, the
+bridge's route table, a mission's build and step transitions, and the
+full-screen ROS 2 looker. Closing a window **detaches**; it does not stop the
+unit. Walker keeps showing the important lines from the other units in its own
+log pane.
 
 **Any number of projects may run at once**, on the same sim and bridge: a
 project is a ros2 node, and nothing stops two or twenty of them running
@@ -222,10 +244,14 @@ Rows = what you are starting. Columns = what is already running.
 | **record** | ✅ | ✅ **always allowed** | ✅ **always allowed** | ⛔ one at a time | ✅ |
 | **qgc** | ✅ required | ✅ full participant | ✅ starts locked | ✅ | — |
 | **rviz** | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **looker** | ✅ | ✅ | ✅ | ✅ | ✅ |
 
 **Recording is never locked out.** You can start one during a mission, during a
 replay, or with nothing running, and stop it at any moment. One recorder at a
 time is the only limit.
+
+**Watching is never locked out either.** RViz and the looker only observe the
+graph, so both can run alongside anything, including each other.
 
 A refusal always names what is holding the lock and the key that clears it:
 
@@ -258,7 +284,7 @@ reason instead of accepting them silently.
 | world, drone | sim **stopped** | composed at start; PX4 reads the airframe once, at boot |
 | Gazebo window | sim **stopped** | the client starts alongside the server |
 | QGC video | sim **stopped** | decides whether the video plugin is loaded |
-| **cameras, lens, tier** | sim **stopped** | the camera set is fixed for a run, so its cost cannot change under a mission you are measuring. Chosen before starting and applied the moment the simulation comes up |
+| **cameras, lens, tier** | **any time** | rendering is subscription-driven, so a lens starts and stops within a sensor period; the screen shows each row's marginal cost before you pay it |
 
 A locked setting shows `⨯ sim up` where its key would be.
 
@@ -274,20 +300,19 @@ treats them differently.
 | **payload** | the gimbal camera: three lenses, four resolution tiers | one lens reaches `main_camera_stream`; zoom picks which |
 | **perception** | six fisheyes for obstacle avoidance | chosen by **direction**, one streaming at a time |
 
-### 6.1 Choose what renders, before you start
+### 6.1 Choose what renders, any time
 
-**The camera set is fixed for a run.** `c` is locked while the simulation is
-up and shows `⨯ sim up` where its key would be.
+Press `c` to open the camera screen. It works with the simulation stopped or
+running: rendering is demand-driven — every camera is `always_on=false` in the
+composed model and its bridge row is lazy, so Gazebo renders a lens only while
+something is subscribed, and switching one on *is* subscribing.
 
-That is a policy, not a limit of the mechanism. Rendering is demand-driven —
-every camera is `always_on=false` in the composed model and its bridge row is
-lazy, so Gazebo renders a lens only while something is subscribed, and
-switching one on *is* subscribing. Switching a 4K lens on mid-flight therefore
-works, but it takes GPU time from the physics and can push the simulation
-below real time in the middle of a mission, quietly changing the flight you
-were measuring. Fixing the set up front keeps a run's cost constant.
+A mid-flight switch takes its GPU time from the physics, which can push the
+simulation below real time. That is why every row carries its **marginal cost**
+given what is already on, recomputed as you toggle. The cost is visible before
+you pay it; the decision is yours.
 
-With the simulation stopped, press `c`:
+With FRONT rendering and streaming, the screen looks like this:
 
 ```
  CAMERAS                                        4 lenses · 39.6 MP/s
@@ -307,8 +332,8 @@ With the simulation stopped, press `c`:
 ```
 
 `space` toggles the row under the cursor, `1`–`4` apply the shortcuts
-`none` / `fisheye` / `payload` / `all`, and the set is applied when you press
-`s`.
+`none` / `fisheye` / `payload` / `all`. Every toggle is applied immediately —
+there is nothing to confirm, and no restart.
 
 ### 6.2 Why a second direction is often free
 
@@ -337,24 +362,42 @@ Two different things choose what you see, at two different times:
 
 | decision | who makes it | when |
 | --- | --- | --- |
-| which lenses **render** | you, on this screen | before a run, fixed for its duration |
-| which direction **streams** | a mission, via `start_perception` | any time during a run |
+| which lenses **render** | you, on this screen | any time |
+| which direction **streams** | walker, or a mission via `start_perception` | any time during a run |
 
 A mission switches from FRONT to DOWN mid-flight on real hardware, so the
-simulation allows it too. The two meet in one place: `start_perception` can
+simulation allows it too. Switching a direction on in walker also asks
+`start_perception` for it, so the wrapper topics appear without a manual
+service call; if a mission then switches to another rendered direction,
+walkerd leaves it alone. The two meet in one place: `start_perception` can
 only select a direction whose lenses this run is rendering, and refuses by
 name if they are not —
 
 ```
 DOWN is supported by the aircraft but nothing is rendering
 /drone/perception/dl/image_raw, /drone/perception/dr/image_raw in this
-session. Enable that direction on walker's camera screen before starting
-the simulation.
+session. Enable that direction on walker's camera screen, then try again.
 ```
 
 The direction currently streaming is marked `streaming now` on the camera
 screen. It is read off the live graph, not remembered, so a bridge restart
-cannot leave it showing something stale.
+cannot leave it showing something stale. Only the bridge's subscriptions count:
+a direction whose lenses are merely rendering is not marked, because rendering
+and streaming are different decisions.
+
+Switching a **direction** on is enough to make it stream: walkerd asks
+`start_perception` for it once its pair is rendering, and retries briefly while
+the bridge and Gazebo discover each other. A single lens does not make a
+direction; enable the direction row (both lenses) to get a stereo feed.
+
+The payload feed works the same way. The lens you switch on (or the one
+`walker.toml` names as `main_stream_default`) feeds
+`/drone/camera/active/image_raw`, and the bridge's `main_camera_out` route
+carries it to `/wrapper/psdk_ros2/main_camera_stream`. A service call to
+`camera_set_optical_zoom` or `camera_setup_streaming` repoints that feed, but
+only to a lens or tier that is already rendering — switching an unrendered
+sensor on from a service would raise the run's cost without the camera screen
+showing it.
 
 ### 6.4 Switching from a mission
 
@@ -442,7 +485,38 @@ into something called `run_2026-09-29_20-45-13` that nobody can identify a week
 later. The name is checked as you type: illegal characters and a clash with an
 existing bag are both refused before you commit.
 
-The recording lands in `bags/<name>/` and captures the wrapper surface:
+Then it asks **what to capture**, on a screen built from `walkerd/bags.py`'s
+`SCOPES` — so a scope added there appears here, with its own description, and
+nothing has to be kept in step by hand:
+
+```
+ Record into bags/orbit_demo — what to capture
+ › wrapper        the wrapper surface: commands, telemetry and service calls
+   wrapper-nocam  the wrapper surface without the camera streams
+   all            every topic on the graph, including /fmu and raw Gazebo
+   topics…        type exact topic names, comma separated
+   pattern…       prefix*@*postfix — either side may be left out
+```
+
+The last two replace the scope with an exact selection:
+
+* **`topics…`** takes fully-qualified names separated by commas:
+  `/fmu/out/vehicle_odometry,/drone/camera/mode`. The count of names that are
+  on the live graph is shown as you type, so a typo is visible before the bag
+  starts.
+* **`pattern…`** takes `prefix*@*postfix`, where `*@*` is the separator.
+  `camera*@*image_raw` means "starts with `camera` and ends with `image_raw`";
+  the useful form is a path, `/drone/camera/*@*image_raw`. `/fmu/out/*@*`
+  selects by prefix alone, `*@*odometry` by postfix alone. A bare `@` works
+  too. The live match count appears under the field, so a prefix that matches
+  nothing says so before the bag starts.
+
+A custom selection records exactly what it names. Wrapper service calls ride
+along only when the selection covers `/wrapper/psdk_ros2/` — a bag of `/fmu`
+topics that silently also held `takeoff` would be a surprise, and a bag of
+wrapper topics without it could not be re-flown.
+
+The default (`wrapper`) lands in `bags/<name>/` and captures the wrapper surface:
 commands, telemetry **and service calls**. Press `r` again to stop, and walker
 reports what it got:
 
@@ -554,9 +628,12 @@ resized from the world file.
 | RViz shows an empty image panel, no error | the display is Reliable; image streams are Best Effort | set **Reliability = Best Effort**, or use `cameras.rviz` |
 | `Package 'x' not found` right after it compiled | a shell that sourced the overlay before the package existed | units source at spawn, so this should not happen; `./walker up --restart-walkerd` |
 | A mission takes off then never steers | the bridge is not running | press `b`. The bridge is ready for missions the moment it is up — there is no mode to set |
+| `perception_stereo_left_stream` / `..._right_stream` is absent or silent | no direction is rendering, or `start_perception` was never called for one | enable the direction row (both lenses) on `c`. Walker asks `start_perception` for it automatically and retries while Gazebo discovers the pair; if it still refuses, the `cameras` log names the lens topics that are not rendering |
 | Editing `walkerd/` or `bridge/` changes nothing | the supervisor holds the old code in memory | `./walker up --restart-walkerd` |
 | `PX4 server already running for instance 0` | a stale `/tmp/px4-sock-0` from a PX4 that was killed | the launcher removes it automatically; if a PX4 really is running, stop the sim unit |
 | A mission runs the old code | you pressed Shift+Enter, which reuses the build | press **Enter**, which always rebuilds |
+| `ws/install` in the repository is empty, or `px4_msgs` is suddenly not found | the container was created before `ws/build` and `ws/install` were in the mount table, so the image's own workspace was never seeded | `./walker down` then `./walker up` — stopping first lets walker seed the workspace from the container, and the recreate applies the mounts. The `walker up` log says `seeded ws/…` when it happens |
+| A build inside the container never appears in `ws/build` | the running container was created before those mounts existed; a directory test cannot tell a bind mount from the image's own copy | `./walker status` marks the row `(not mounted)`. `./walker down && ./walker up` recreates it (mounts cannot be added to an existing container) |
 
 **A note on the ROS 2 CLI.** `ros2 topic hz` reports "no data" on topics
 publishing at 250 Hz, because it subscribes Reliable and PX4 publishes Best
@@ -585,10 +662,12 @@ findings behind each decision.
 walker                  the launcher — start here
 walkerui/               the host program: TUI, docker control, scanning, checks
 walkerd/                the supervisor, inside the container, owning every process
+ros2_looker/            the ./walker topics terminal browser (rclpy + curses)
 bridge/                 the PSDK bridge (simty): routes, converters, services
 simsupport/             the gimbal rig and sensor models
 models/  worlds/        content, scanned every start
 projects/               C++ missions
+ws/build/ ws/install/   the colcon workspace, mounted into the container
 config/                 dds.xml, rviz configs, perception_calib.yaml
 tools/                  the composer, the surface checker, the powerline generator
 reports/                audits, calibration records and the reference papers

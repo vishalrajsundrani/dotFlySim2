@@ -364,7 +364,8 @@ distinguish three different situations:
 | `unknown direction 'FORWARD'` | the string is wrong — it is `FRONT` |
 
 The second one has no counterpart on hardware. Enable the direction on
-walker's camera screen before starting the simulation (`README.md` §6).
+walker's camera screen at any time (`README.md` §6); the set can change during
+a run.
 
 ```cpp
 // Payload: index 1 and 2 both land on main_camera_stream (one gimbal rig,
@@ -443,9 +444,10 @@ hardware on a real M4E, so there was never a conversion to inherit.
 
 **Only while a camera is on** — `main_camera_stream`, `fpv_camera_stream`,
 `perception_stereo_left_stream`, `perception_stereo_right_stream`. Enable the
-lens from walker's `c` screen **before starting the simulation** (the set is
-fixed for a run), and set `CAMERAS=` in your `project.conf` so walker suggests
-the right profile.
+lens from walker's `c` screen (the set can be changed at any time). Walker asks
+`start_perception` for a direction whose pair is rendering; a mission can call
+it too, and `camera_setup_streaming` does the same for the payload. Set
+`CAMERAS=` in your `project.conf` so walker suggests the right profile.
 
 Check the live surface at any time:
 

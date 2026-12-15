@@ -159,7 +159,7 @@ def _default_sim_topics() -> Dict[str, str]:
         "sensor_combined": "/fmu/out/sensor_combined",
         "odometry": "/fmu/out/vehicle_odometry",
         # Simulated camera feeds, for the video routes. camera_active is whatever
-        # lens camera_switcher.py has selected; the preview tier is an order of
+        # lens camera_manager.py has selected; the preview tier is an order of
         # magnitude cheaper on the wire than the 4K one.
         "camera_active": "/drone/camera/active/image_raw",
         "camera_preview": "/drone/camera/wide/preview/image_raw",

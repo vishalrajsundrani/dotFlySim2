@@ -7,6 +7,7 @@ walker — the operator surface for dotFlySim2.
     walker status          one screen: container, mounts, isolation
     walker doctor          every check, by name, with a fix for each failure
     walker shell           an interactive shell inside the container
+    walker topics          live ROS 2 topic/service browser (alias: looker)
 
 WHY THERE IS A CLI AT ALL, WHEN THE POINT IS A TUI
 --------------------------------------------------
@@ -30,6 +31,7 @@ def cmd_up(args: argparse.Namespace) -> int:
     try:
         for note in dockerctl.start(force_recreate=args.recreate):
             ui.info(note)
+        dockerctl.ensure_looker_source()
     except dockerctl.DockerError as e:
         for i, line in enumerate(str(e).splitlines()):
             (ui.err if i == 0 else ui.info)(line)
@@ -87,7 +89,8 @@ def cmd_dump(args: argparse.Namespace) -> int:
     # Brings the stack up like the TUI does, so a capture is of the real thing
     # rather than of an error screen.
     try:
-        dockerctl.start(force_recreate=False)
+        dockerctl.start(force_recreate=False, keep_running=True)
+        dockerctl.ensure_looker_source()
         dockerctl.start_walkerd()
     except dockerctl.DockerError as e:
         ui.err(str(e).splitlines()[0])
@@ -101,10 +104,27 @@ def cmd_status(args: argparse.Namespace) -> int:
     st = dockerctl.state()
     print(f"\n{ui.BOLD}dotFlySim2{ui.RESET}   container {st.label}   image {paths.IMAGE}\n")
     print(f"  {ui.DIM}{'host':<34} {'container':<40} mode{ui.RESET}")
+    # A host directory and a live bind mount are different things: the
+    # container keeps the image's own copy of any path it has. Read the truth
+    # from the running container when there is one.
+    have = dockerctl.container_binds() if st.running else None
+    unmounted: list[str] = []
     for m in paths.MOUNTS:
         rel = str(m.host.relative_to(paths.REPO)) if m.host.is_relative_to(paths.REPO) else str(m.host)
-        present = "" if m.host.is_dir() else f"  {ui.RED}(missing){ui.RESET}"
-        print(f"  {rel:<34} {m.container:<40} {m.mode}{present}")
+        mark = ""
+        if not m.host.is_dir():
+            mark = f"  {ui.RED}(missing on host){ui.RESET}"
+        elif have is not None and m.container not in have:
+            mark = f"  {ui.RED}(not mounted){ui.RESET}"
+            unmounted.append(rel)
+        print(f"  {rel:<34} {m.container:<40} {m.mode}{mark}")
+    if unmounted:
+        print()
+        ui.err(f"{len(unmounted)} mount(s) are not in this container: "
+               + ", ".join(unmounted))
+        ui.info("mounts are fixed when a container is created -- "
+                "`./walker up` recreates it, or `./walker down` first if a "
+                "simulation is running")
     print()
     return 0
 
@@ -116,6 +136,34 @@ def cmd_shell(args: argparse.Namespace) -> int:
         return 1
     return subprocess.call(
         dockerctl.engine() + ["exec", "-it", paths.CONTAINER, "bash", "-l"])
+
+
+def cmd_topics(args: argparse.Namespace) -> int:
+    """Open the live ROS 2 topic/service browser in this terminal."""
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        ui.err("walker topics needs an interactive terminal")
+        ui.info("run it directly in your terminal, not through a pipe")
+        return 1
+    ui.step("starting dotFlySim2")
+    try:
+        for note in dockerctl.start(force_recreate=False, keep_running=True):
+            ui.info(note)
+        for note in dockerctl.start_walkerd():
+            ui.info(note)
+        dockerctl.ensure_looker_source()
+    except dockerctl.DockerError as e:
+        for i, line in enumerate(str(e).splitlines()):
+            (ui.err if i == 0 else ui.info)(line)
+        return 1
+    ui.step("opening ROS 2 looker")
+    try:
+        rc = subprocess.call(dockerctl.looker_argv())
+    except OSError as e:
+        ui.err(f"could not start the looker: {e}")
+        return 1
+    if rc != 0:
+        ui.err(f"ROS 2 looker exited with status {rc}")
+    return rc
 
 
 def cmd_tui(args: argparse.Namespace) -> int:
@@ -135,8 +183,9 @@ def cmd_tui(args: argparse.Namespace) -> int:
     """
     ui.step("starting dotFlySim2")
     try:
-        for note in dockerctl.start(force_recreate=False):
+        for note in dockerctl.start(force_recreate=False, keep_running=True):
             ui.info(note)
+        dockerctl.ensure_looker_source()
         for note in dockerctl.start_walkerd():
             ui.info(note)
     except dockerctl.DockerError as e:
@@ -193,6 +242,8 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("status", help="container and mounts").set_defaults(fn=cmd_status)
     sub.add_parser("shell", help="interactive shell inside the container").set_defaults(fn=cmd_shell)
+    sub.add_parser("topics", aliases=["looker"],
+                   help="live ROS 2 topic and service browser").set_defaults(fn=cmd_topics)
 
     args = p.parse_args(argv)
     fn = getattr(args, "fn", cmd_tui)

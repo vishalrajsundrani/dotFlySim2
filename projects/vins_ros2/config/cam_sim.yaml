@@ -1,0 +1,18 @@
+%YAML:1.0
+---
+# The simulated forward pair (models/m4e/model.sdf, config/perception_calib.yaml):
+# rectilinear 704x704, 90 deg HFOV, no distortion, identical for both cameras.
+model_type: PINHOLE
+camera_name: camera
+image_width: 704
+image_height: 704
+distortion_parameters:
+   k1: 0.0
+   k2: 0.0
+   p1: 0.0
+   p2: 0.0
+projection_parameters:
+   fx: 352.0
+   fy: 352.0
+   cx: 352.0
+   cy: 352.0

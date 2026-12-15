@@ -116,14 +116,14 @@ Three different things choose what renders, and they are easy to confuse:
 | decision | made by | when |
 | --- | --- | --- |
 | which lenses **exist** | `models/m4e/model.sdf` | authoring time |
-| which lenses **render** | walker's camera screen | before a run, fixed for its duration |
-| which direction **streams** | `start_perception`, a PSDK service | any time during a run |
+| which lenses **render** | walker's camera screen | any time |
+| which direction **streams** | walker (auto-requests `start_perception`), or a mission calling it | any time during a run |
 
-The second is locked for a run so a mission's rendering cost cannot change
-underneath it. The third must stay open because a payload switches direction
-mid-flight on real hardware. They meet in one place: `start_perception`
-refuses a direction whose lenses this run is not rendering, and says so by
-name.
+Rendering is subscription-driven, so the camera screen can change the set
+during a run; the marginal cost of each row is shown before it is paid.
+Streaming is still the service's decision: walker requests the direction the
+operator just completed, a mission may switch to another rendered direction,
+and `start_perception` refuses a pair that is not rendering.
 
 ### 3.2 The perception lenses
 

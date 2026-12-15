@@ -1,0 +1,83 @@
+%YAML:1.0
+# VINS-Fusion ROS 2 wrapper configuration for the M4E simulator.
+# Input topics are the wrapper PSDK ROS 2 surface (not Gazebo topics):
+#   /wrapper/psdk_ros2/imu
+#   /wrapper/psdk_ros2/perception_stereo_left_stream
+#   /wrapper/psdk_ros2/perception_stereo_right_stream
+# Geometry matches models/m4e/model.sdf and config/perception_calib.yaml:
+# IMU in base_link (FLU) and the forward stereo pair 90 mm apart.
+
+# common parameters
+imu: 1
+num_of_cam: 2
+
+# Wrapper topic wiring lives here: replace these three topic names if the
+# wrapper surface changes. vins_node.cpp subscribes to exactly these strings.
+imu_topic: "/wrapper/psdk_ros2/imu"
+image0_topic: "/wrapper/psdk_ros2/perception_stereo_left_stream"
+image1_topic: "/wrapper/psdk_ros2/perception_stereo_right_stream"
+output_path: "/tmp/vins_ros2_output/"
+
+cam0_calib: "cam_sim.yaml"
+cam1_calib: "cam_sim.yaml"
+image_width: 704
+image_height: 704
+
+# camera -> body (FLU base_link, where the IMU is). Optical frame z forward,
+# x right, y down; left camera at (0.30, +0.045, 0), right at (0.30, -0.045, 0):
+# a 90 mm baseline (ASSUMED in the simulator, as on the aircraft).
+# Extrinsics fixed to the simulator geometry below (estimate_extrinsic: 0).
+estimate_extrinsic: 0
+
+body_T_cam0: !!opencv-matrix
+   rows: 4
+   cols: 4
+   dt: d
+   data: [ 0, 0, 1, 0.30,
+          -1, 0, 0, 0.045,
+           0, -1, 0, 0,
+           0, 0, 0, 1 ]
+
+body_T_cam1: !!opencv-matrix
+   rows: 4
+   cols: 4
+   dt: d
+   data: [ 0, 0, 1, 0.30,
+          -1, 0, 0, -0.045,
+           0, -1, 0, 0,
+           0, 0, 0, 1 ]
+
+# multiple thread support
+multiple_thread: 0
+
+# feature tracker parameters
+max_cnt: 150
+min_dist: 30
+freq: 10
+F_threshold: 1.0
+show_track: 0
+flow_back: 1
+
+# optimization parameters
+max_solver_time: 1.0
+max_num_iterations: 8
+keyframe_parallax: 20.0 # gzcal_kfpar20 tuning test (was 10)
+
+# imu parameters: the measured M4E noise densities (config/perception_calib.yaml,
+# gyro ~7.5e-5 rad/s/sqrt(Hz), accel up to 1.33e-3 m/s^2/sqrt(Hz)) inflated
+# ~20x, the usual margin for unmodelled vibration and discretisation.
+acc_n: 1.415e-2
+gyr_n: 8.388e-4
+acc_w: 1.196e-4
+gyr_w: 4.892e-7
+g_norm: 9.8          # worlds/powerline.sdf: <gravity>0 0 -9.8</gravity>
+
+# time offset between camera and imu
+# imugt50fixnotd: imugt50fix with the time offset NOT estimated (sim clock is shared)
+estimate_td: 0
+td: 0.0
+
+# loop closure
+load_previous_pose_graph: 0
+pose_graph_save_path: "/tmp/vins_ros2_output/pose_graph/"
+save_image: 0

@@ -2,6 +2,12 @@
 """
 M4E camera switcher — activates one camera at a time to reduce compute.
 
+SUPERSEDED BY camera_manager.py. The supervisor no longer starts this node:
+camera_manager owns the render set AND now follows /drone/camera/select and
+/drone/camera/mode for the active feed. Running both would put two publishers
+on /drone/camera/active/image_raw, so this file is kept only as the reference
+for the zoom/crop behaviour camera_manager does not implement.
+
 With lazy: true in bridge_config.yaml, ros_gz_bridge only subscribes to a
 Gazebo camera topic when a ROS2 subscriber exists. Gazebo then skips rendering
 that sensor. This node holds exactly one camera subscription at a time.
@@ -125,7 +131,7 @@ class CameraSwitcher(Node):
     def _on_select(self, msg: String) -> None:
         name = msg.data.strip()
         if name not in LENSES_LIST:
-            self.get_logger().warn(
+            self.get_logger().warning(
                 f"Unknown lens '{name}'. Choices: {LENSES_LIST}")
             return
         if name == self._active_name:
@@ -136,7 +142,7 @@ class CameraSwitcher(Node):
     def _on_mode(self, msg: String) -> None:
         mode = msg.data.strip()
         if mode not in MODES:
-            self.get_logger().warn(
+            self.get_logger().warning(
                 f"Unknown mode '{mode}'. Choices: {MODES_LIST}")
             return
         if mode == self._active_mode:

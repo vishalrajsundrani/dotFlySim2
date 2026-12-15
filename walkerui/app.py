@@ -16,6 +16,7 @@ instant a state changes (§6.3), so the dashboard is current without asking.
 from __future__ import annotations
 
 import curses
+import re
 import threading
 import time
 from collections import deque
@@ -41,7 +42,7 @@ STARTING = "starting"
 #
 # A project is not one fixed unit any more -- see UNIT_KEYS below -- so it is
 # matched by prefix ("project#7" and counting) rather than listed here.
-TERMINAL_UNITS = ("sim", "bridge", "rviz", "qgc", "replay")
+TERMINAL_UNITS = ("sim", "bridge", "rviz", "looker", "qgc", "replay")
 
 
 def _is_terminal_unit(name: str) -> bool:
@@ -83,7 +84,7 @@ _CAMERA_TITLES = {
 # ones already running -- both handled directly in key(), not through this
 # toggle table.
 UNIT_KEYS = {"sim": "s", "bridge": "b", "qgc": "q",
-             "rviz": "v", "record": "r", "replay": "R"}
+             "rviz": "v", "looker": "l", "record": "r", "replay": "R"}
 
 
 class App:
@@ -112,6 +113,13 @@ class App:
         self.prompt: dict | None = None
         # A bag's full detail, shown before replaying it.
         self.bag: dict | None = None
+        # What a recording captures, and the name it will get. The name is
+        # asked first, then the scope screen opens on top of it -- see
+        # start_recording(). record_topics is the live graph, copied once when
+        # that screen opens, so a hand-typed selection can be counted as it is
+        # typed without asking walkerd on every keystroke.
+        self.record_name = ""
+        self.record_topics: list[str] = []
         # The running-projects overlay: every project instance walkerd is or
         # was supervising, with its own cpu/log/condition -- as opposed to
         # `picker("project")`, which is the catalogue of packages you could
@@ -274,18 +282,20 @@ class App:
     # ── a modal text field ───────────────────────────────────────────────────
 
     def ask_text(self, text: str, hint: str, on, check=None,
-                 value: str = "") -> None:
+                 value: str = "", note=None) -> None:
         _hide_cursor()      # cheap insurance: a dialog must never blink
         """
         Ask for a line of text. `on(value)` acts; `check(value)` returns "" or
-        a complaint, shown live as you type.
+        a complaint, shown live as you type; `note(value)` returns a neutral
+        observation, also shown live (how many live topics a selection names).
 
-        Used for naming a recording. A name is asked for BEFORE the recorder
-        starts, not afterwards, so a flight is never captured into something
-        called `run_2026-09-29_20-45-13` that nobody can identify a week later.
+        The complaint BLOCKS submission and the note does not: a pattern that
+        matches nothing right now may match once the bridge is up, while a
+        pattern that is not a pattern never will.
         """
         self.prompt = {"text": text, "hint": hint, "value": value,
-                       "on": on, "check": check, "problem": ""}
+                       "on": on, "check": check, "problem": "",
+                       "note": note, "note_text": note(value) if note else ""}
 
     def draw_prompt(self) -> None:
         h, w = self.scr.getmaxyx()
@@ -298,6 +308,9 @@ class App:
         self.put(top + 1, left + 3, pr["text"],
                  curses.color_pair(C_HEAD) | curses.A_BOLD)
         self.put(top + 2, left + 3, pr["hint"], curses.color_pair(C_HEAD))
+        if pr.get("note_text"):
+            self.put(top + 3, left + 3, pr["note_text"][:box_w - 6],
+                     curses.color_pair(C_DIM))
         field = (pr["value"] + "_")[:box_w - 8]
         self.put(top + 4, left + 3, "> " + field.ljust(box_w - 8),
                  curses.color_pair(C_HEAD) | curses.A_BOLD)
@@ -331,6 +344,8 @@ class App:
             pr["value"] += k
         # Validate as you type, so a clash is visible before you commit.
         pr["problem"] = pr["check"](pr["value"].strip()) if pr["check"] else ""
+        if pr["note"]:
+            pr["note_text"] = pr["note"](pr["value"].strip())
 
     # ── the picker ───────────────────────────────────────────────────────────
 
@@ -479,14 +494,21 @@ class App:
             name="hdr:payload", path=paths.REPO, kind="camera",
             title="PAYLOAD", meta={"row": "header"},
             detail="one lens reaches main_camera_stream; zoom picks which"))
+        active = r.get("active", "")
         for cam in r.get("cameras", []):
             if cam.get("group") == "vision":
                 continue          # shown above, as directions
+            # Say which lens is the feed, so a silent main_camera_stream is
+            # diagnosable from this screen: either the active row says
+            # "feeding stream" and the bridge is at fault, or no row does and
+            # nothing was ever pointed at the wrapper.
+            note = ("feeding stream" if cam["topic"] == active
+                    and cam["topic"] in self.cam_enabled else "")
             items.append(scan.Entry(
                 name=cam["topic"], path=paths.REPO, kind="camera",
                 title=cam["label"], detail=cam["detail"],
                 meta={"row": "sensor", "topics": [cam["topic"]],
-                      "note": "", "available": True}))
+                      "note": note, "available": True}))
         return items
 
     @staticmethod
@@ -530,11 +552,16 @@ class App:
             self.apply_camera_profile(["none", "fisheye", "payload", "all"][int(k) - 1])
         elif ch == curses.KEY_F5 or k == "5":
             scan.invalidate()
-            self.open_picker(pk["kind"])
+            if pk["kind"] == "scope":
+                # The only thing that can go stale on this screen is the live
+                # topic list the match count is drawn from.
+                self.open_scope_picker()
+            else:
+                self.open_picker(pk["kind"])
             self.say("rescanned")
 
     def start_recording(self) -> None:
-        """Ask for a name, then record. The name comes first, always."""
+        """Ask for a name, then what to capture, then record. Both first."""
         def check(value: str) -> str:
             if not value:
                 return ""
@@ -544,17 +571,174 @@ class App:
                 return ""
 
         def begin(name: str) -> None:
-            def go():
-                r = self.c.start("record", name=name, scope="wrapper")
-                if r.get("ok"):
-                    self.say(f"recording into bags/{name}  —  r again to stop", 10)
-                else:
-                    self.say(f"record refused: {r.get('reason','?')}", 12)
-            self.bg("record", go)
+            # THE NAME IS KEPT, NOT CONSUMED. The scope screen opens on top of
+            # it, and a custom selection opens a text field on top of THAT --
+            # three dialogs deep, so the name has to outlive the first one.
+            self.record_name = name
+            self.open_scope_picker()
 
         self.ask_text("Name this recording",
                       "it lands in bags/<name>/ — letters, digits, dot, dash, underscore",
                       begin, check)
+
+    def open_scope_picker(self) -> None:
+        """
+        What this bag captures: every scope walkerd knows, plus an exact list
+        and a prefix/postfix pattern.
+
+        THE SCOPE LIST COMES FROM walkerd, not from a copy here. bags.SCOPES is
+        what record_argv reads, so a scope added there appears on this screen
+        with its own description and nothing has to be kept in step by hand.
+        """
+        try:
+            r = self.c.call("scopes")
+        except WalkerdError as e:
+            self.say(str(e).splitlines()[0])
+            return
+        self.record_topics = list(r.get("topics", []))
+        items = []
+        for key, text in r.get("scopes", {}).items():
+            items.append(scan.Entry(
+                name=key, path=paths.REPO, kind="scope",
+                title=key, detail=text, meta={"row": "scope"}))
+        items.append(scan.Entry(
+            name="topics…", path=paths.REPO, kind="scope",
+            title="topics", detail="type exact topic names, comma separated",
+            meta={"row": "custom", "mode": "topics"}))
+        items.append(scan.Entry(
+            name="pattern…", path=paths.REPO, kind="scope",
+            title="pattern", detail="prefix*@*postfix — either side may be left out",
+            meta={"row": "custom", "mode": "pattern"}))
+        self.picker = {"kind": "scope", "items": items, "idx": 0}
+
+    def choose_scope(self, entry) -> None:
+        """Act on a row of the scope screen: start, or ask for the details."""
+        mode = entry.meta.get("mode", "")
+        if mode == "topics":
+            self.ask_text(
+                "Topics to record",
+                "exact names, comma separated — /wrapper/psdk_ros2/..., /fmu/...",
+                lambda text: self.start_custom(self.record_name, topics=text),
+                check=self._check_topics, note=self._note_topics)
+            return
+        if mode == "pattern":
+            self.ask_text(
+                "Topic pattern",
+                "prefix*@*postfix — e.g. /drone/camera/*@*image_raw",
+                lambda text: self.start_custom(self.record_name, pattern=text),
+                check=self._check_pattern, note=self._note_pattern)
+            return
+        self.start_record(self.record_name, scope=entry.name)
+
+    def start_custom(self, name: str, topics: str | None = None,
+                     pattern: str | None = None) -> None:
+        """
+        Start a custom recording from what was typed.
+
+        An empty field is refused here rather than passed on: `topics=[]` or
+        `pattern=""` would otherwise fall through to the default scope, and a
+        recording that quietly captures something else is worse than one that
+        did not start.
+        """
+        if topics is not None:
+            names = self._split_topics(topics)
+            if not names:
+                self.say("no topic names given — nothing started", 8)
+                return
+            self.start_record(name, scope="wrapper", topics=names)
+            return
+        p = (pattern or "").strip()
+        if not p:
+            self.say("no pattern given — nothing started", 8)
+            return
+        self.start_record(name, scope="wrapper", pattern=p)
+
+    def start_record(self, name: str, **what) -> None:
+        def go():
+            r = self.c.start("record", name=name, **what)
+            if r.get("ok"):
+                self.say(f"recording into bags/{name}  —  r again to stop", 10)
+            else:
+                self.say(f"record refused: {r.get('reason','?')}", 12)
+        self.bg("record", go)
+
+    # ── recording selections ─────────────────────────────────────────────────
+    #
+    # The grammar of both custom forms lives in walkerd/bags.py, because that
+    # is what builds the command. The copies here are only for counting live
+    # matches as you type; they never decide what is recorded. If the two ever
+    # disagreed, the bag would follow walkerd and the count would be wrong --
+    # which is the harmless direction.
+
+    @staticmethod
+    def _split_topics(value: str) -> list[str]:
+        out: list[str] = []
+        for part in value.split(","):
+            t = part.strip()
+            if t and t not in out:
+                out.append(t)
+        return out
+
+    @staticmethod
+    def _pattern_parts(value: str) -> tuple[str, str]:
+        p = value.strip()
+        if "*@*" in p:
+            left, _, right = p.partition("*@*")
+        elif "@" in p:
+            left, _, right = p.partition("@")
+        else:
+            left, right = p, ""
+        return left.strip().strip("*"), right.strip().strip("*")
+
+    def _check_topics(self, value: str) -> str:
+        if not value:
+            return ""
+        topics = self._split_topics(value)
+        if not topics:
+            return "no topic names in that"
+        bad = [t for t in topics if not t.startswith("/") or " " in t]
+        if bad:
+            return "not a topic name: " + ", ".join(bad[:2])
+        return ""
+
+    def _note_topics(self, value: str) -> str:
+        topics = self._split_topics(value)
+        if not topics:
+            return ""
+        if not self.record_topics:
+            return f"{len(topics)} topic(s) — no live graph to check against"
+        missing = [t for t in topics if t not in self.record_topics]
+        note = f"{len(topics) - len(missing)}/{len(topics)} live"
+        if missing:
+            note += " — not on the graph: " + ", ".join(missing[:2])
+            if len(missing) > 2:
+                note += "…"
+        return note
+
+    def _check_pattern(self, value: str) -> str:
+        if not value:
+            return ""
+        left, right = self._pattern_parts(value)
+        if not left and not right:
+            return "give a prefix, a postfix, or both"
+        if not re.match(r"^[A-Za-z0-9_/@*~.\-]*$", value):
+            return "topic characters, '/', '*', '@', '.' and '-' only"
+        return ""
+
+    def _note_pattern(self, value: str) -> str:
+        if not value:
+            return ""
+        left, right = self._pattern_parts(value)
+        if not left and not right:
+            return ""
+        if not self.record_topics:
+            return "no live graph to check against"
+        hits = [t for t in self.record_topics
+                if t.startswith(left) and t.endswith(right)]
+        if not hits:
+            return "0 live topics match — check the prefix and postfix"
+        return (f"{len(hits)} live topic(s) match: "
+                + ", ".join(hits[:3]) + ("…" if len(hits) > 3 else ""))
 
     def toggle_camera(self, entry) -> None:
         """
@@ -625,6 +809,14 @@ class App:
         field = pk["kind"]
         self.picker = None
 
+        if field == "scope":
+            # ON THIS THREAD, not in a worker: choosing a scope either opens a
+            # text field (a curses call, which belongs on the UI thread) or
+            # starts the recorder (which spawns its own worker). There is no
+            # socket round trip here to hide.
+            self.choose_scope(entry)
+            return
+
         sim_state = self.units.get("sim", {}).get("state", "stopped")
 
         live_sim = sim_state in ("running", "starting")
@@ -686,11 +878,14 @@ class App:
         s, pk = self.scr, self.picker
         h, w = s.getmaxyx()
         kind = pk["kind"]
-        heading = {"world": "Worlds — worlds/", "drone": "Drones — models/",
-                   "cameras": ("Cameras — perception by DIRECTION (the six "
-                               "lenses are shared), payload by lens"),
-                   "project": "Projects — projects/   (enter builds if needed, then flies)",
-                   "bag": "Recordings — bags/   (enter shows what is inside)"}[kind]
+        if kind == "scope":
+            heading = f"Record into bags/{self.record_name} — what to capture"
+        else:
+            heading = {"world": "Worlds — worlds/", "drone": "Drones — models/",
+                       "cameras": ("Cameras — perception by DIRECTION (the six "
+                                   "lenses are shared), payload by lens"),
+                       "project": "Projects — projects/   (enter builds if needed, then flies)",
+                       "bag": "Recordings — bags/   (enter shows what is inside)"}[kind]
         self.put(0, 0, f" {heading} ".ljust(w),
                  curses.color_pair(C_HEAD) | curses.A_BOLD)
 
@@ -707,6 +902,16 @@ class App:
             mark = "›" if sel else " "
             self.put(y, 1, mark, curses.color_pair(C_KEY) | curses.A_BOLD)
             name = e.name[:20].ljust(21)
+            if kind == "scope":
+                # Two kinds of row: a scope walkerd knows (what it means, one
+                # line), and the two custom forms (which open a text field).
+                custom = e.meta.get("row") == "custom"
+                self.put(y, 3, (e.name or "")[:18].ljust(19),
+                         attr | (0 if custom else curses.A_BOLD))
+                self.put(y, 23, e.detail[:max(0, w - 25)],
+                         curses.color_pair(C_KEY) if custom
+                         else curses.color_pair(C_DIM))
+                continue
             if kind == "cameras":
                 row = e.meta.get("row", "sensor")
                 if row == "header":
@@ -750,6 +955,9 @@ class App:
         if pk["kind"] == "cameras":
             bar = (f" [space/enter] toggle   [1] none [2] fisheye [3] payload [4] all"
                    f"   [esc] back      {len(self.cam_enabled)} rendering ")
+        elif pk["kind"] == "scope":
+            bar = (" [↑↓/jk] move   [enter] choose   [F5] refresh topic list"
+                   "   [esc] back ")
         elif pk["kind"] == "project":
             bar = (" [↑↓/jk] move   [enter] rebuild + fly   [shift+enter / b] fly "
                    "existing   [F5] rescan   [esc] back ")
@@ -1116,7 +1324,7 @@ class App:
         self._key(row, w - 14, "p", "launch")
         row += 1
 
-        for name in ("qgc", "rviz", "record", "replay"):
+        for name in ("qgc", "rviz", "looker", "record", "replay"):
             u = self.units.get(name)
             state = u["state"] if u else "stopped"
             known = u is not None
@@ -1174,7 +1382,7 @@ class App:
         if self.status and time.time() < self.status_until:
             self.put(h - 2, 2, self.status, curses.color_pair(C_WARN))
         bar = (" [s]im [b]ridge [p]roject [m]anage [r]ec [R]eplay [c]ams [v]iz "
-               "[q]gc [t]erm [?]help [Q]uit ")
+               "[q]gc [t]erm [l]ooker [?]help [Q]uit ")
         self.put(h - 1, 0, bar.ljust(w), curses.color_pair(C_HEAD))
         s.noutrefresh()
 
@@ -1294,7 +1502,7 @@ class App:
             self.open_terminal("sim")
         elif k == "?":
             self.say("keys: s sim · w world · d drone · c cameras · g window · "
-                     "p launch project · m manage projects · "
+                     "p launch project · m manage projects · l looker · "
                      "F5 rescan · P probe · t terminal · Q quit", 12)
         elif k == "w":
             if not self._locked("world"):

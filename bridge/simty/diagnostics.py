@@ -35,6 +35,7 @@ from typing import List
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus, KeyValue
 from std_msgs.msg import String
 
+from .discovery import SurfaceState
 from .journal import describe
 from .registry import Direction, ServiceRole
 from .state import ERROR, LEVEL_NAMES, WARN
@@ -104,32 +105,31 @@ class DiagnosticsPublisher:
     def _link_status(self) -> DiagnosticStatus:
         report = self._bridge.report()
         status = DiagnosticStatus()
-        status.name = "simty: manifold link"
+        status.name = "simty: wrapper surface"
         status.hardware_id = report.rmw or "unknown-rmw"
-        if report.manifold is ManifoldState.CONNECTED:
+        if report.surface is SurfaceState.OURS:
             status.level = OK
-            status.message = f"connected -- {report.summary()}"
-        elif report.manifold is ManifoldState.MOCK:
-            status.level = DIAG_WARN
+            status.message = f"ours alone -- {report.summary()}"
+        elif report.surface is SurfaceState.FOREIGN:
+            status.level = DIAG_ERROR
             status.message = (
-                "synthetic or stand-in Manifold only; this proves nothing about "
-                "the network"
+                f"foreign publisher on the wrapper surface -- {report.summary()}"
             )
         else:
-            status.level = DIAG_ERROR
-            status.message = "no /wrapper endpoints in the DDS graph"
+            status.level = DIAG_WARN
+            status.message = "no /wrapper endpoints in the DDS graph yet"
 
         subs, pubs = self._bridge.endpoint_counts()
         counts = self._journal.counts_by_level()
         provision = getattr(self._bridge, "provisioner", None)
         pairs = [
-            ("manifold", report.manifold.label),
+            ("surface", report.surface.label),
             ("rmw", report.rmw),
             ("domain", report.domain),
             ("spdp_multicast_port", str(report.multicast_port)),
             ("dds_profile", report.profiles_file or "(none)"),
             ("dds_profile_ok", str(report.profiles_ok)),
-            ("remote_nodes", ", ".join(report.remote_nodes) or "-"),
+            ("foreign_nodes", ", ".join(report.foreign_nodes) or "-"),
             ("wrapper_topics", str(len(report.wrapper_topics))),
             ("wrapper_services", str(len(report.wrapper_services))),
             ("endpoints_sub", str(subs)),

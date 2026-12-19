@@ -314,8 +314,9 @@ class SimtyBridge(Node):
             self.state.log.add(
                 INFO,
                 "viz",
-                "RViz control room on /simty/viz/{flow,services,status,vehicle,path}"
-                " (published only while something is subscribed)",
+                "RViz control room on "
+                "/simty/viz/{flow,services,status,vehicle,control,path}"
+                " (markers published only while subscribed; TF always broadcast)",
             )
         except Exception as exc:
             self.state.log.add(

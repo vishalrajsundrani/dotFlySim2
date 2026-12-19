@@ -26,11 +26,15 @@ plus the vehicle itself in `map`: pose from PositionFused, gimbal frame from
 attitude, the downward LRF ray, home, the commanded RC velocity vector, and a
 flown trail on /simty/viz/path.
 
-SUBSCRIBER-GATED
-----------------
-Every publish is skipped when nothing is subscribed, the same trick the camera
-bridges use with lazy:true. Leaving viz_enabled on therefore costs nothing while
-RViz is closed, which is what makes it safe to default to on.
+SUBSCRIBER-GATED MARKERS, ALWAYS-ON TF
+--------------------------------------
+Marker and path publishes are skipped when nothing is subscribed, the same
+trick the camera bridges use with lazy:true.  The board and vehicle TF frames
+are broadcast every viz tick while viz_enabled is on, however, so opening RViz
+after the bridge has started still resolves `map -> base_link -> gimbal_link`
+and the board frames instead of showing every marker as "no transform".
+Leaving viz_enabled on therefore costs only a few small TF messages while RViz
+is closed.
 
 FRAME CONVENTIONS
 -----------------
@@ -43,6 +47,7 @@ it is written down here.
 
 import math
 import os
+import time
 from typing import List, Optional, Tuple
 
 from builtin_interfaces.msg import Duration as RosDuration
@@ -51,6 +56,7 @@ from nav_msgs.msg import Path
 from std_msgs.msg import ColorRGBA
 from visualization_msgs.msg import Marker, MarkerArray
 
+from .discovery import SurfaceState
 from .registry import Direction, ServiceRole
 from .state import DEBUG, ERROR, INFO, WARN
 
@@ -119,6 +125,7 @@ class ControlRoomViz:
     SERVICES = "/simty/viz/services"
     STATUS = "/simty/viz/status"
     VEHICLE = "/simty/viz/vehicle"
+    CONTROL = "/simty/viz/control"
     PATH = "/simty/viz/path"
 
     def __init__(self, bridge):
@@ -143,6 +150,7 @@ class ControlRoomViz:
             self.SERVICES: bridge.create_publisher(MarkerArray, self.SERVICES, profile),
             self.STATUS: bridge.create_publisher(MarkerArray, self.STATUS, profile),
             self.VEHICLE: bridge.create_publisher(MarkerArray, self.VEHICLE, profile),
+            self.CONTROL: bridge.create_publisher(MarkerArray, self.CONTROL, profile),
         }
         self._path_pub = bridge.create_publisher(Path, self.PATH, profile)
 
@@ -174,16 +182,19 @@ class ControlRoomViz:
         if not self._settings.viz_enabled:
             return
 
+        stamp = self._bridge.get_clock().now().to_msg()
+        # TF is cheap and independent of marker subscriptions: a viewer opened
+        # later must still resolve the vehicle and board frames immediately.
+        self._broadcast_board_frames(stamp)
+        self._broadcast_vehicle_frames(stamp)
+
         wanted = {
             topic: self._bridge.count_subscribers(topic) > 0
             for topic in self._pubs
         }
         path_wanted = self._bridge.count_subscribers(self.PATH) > 0
         if not any(wanted.values()) and not path_wanted:
-            return  # nobody is looking; do not build a single marker
-
-        stamp = self._bridge.get_clock().now().to_msg()
-        self._broadcast_board_frames(stamp)
+            return  # nobody is looking at markers; do not build any
 
         if wanted[self.FLOW]:
             self._pubs[self.FLOW].publish(self._flow_board(stamp))
@@ -191,10 +202,10 @@ class ControlRoomViz:
             self._pubs[self.SERVICES].publish(self._service_board(stamp))
         if wanted[self.STATUS]:
             self._pubs[self.STATUS].publish(self._status_board(stamp))
-        if wanted[self.VEHICLE] or path_wanted:
-            self._broadcast_vehicle_frames(stamp)
         if wanted[self.VEHICLE]:
             self._pubs[self.VEHICLE].publish(self._vehicle_markers(stamp))
+        if wanted[self.CONTROL]:
+            self._pubs[self.CONTROL].publish(self._control_markers(stamp))
         if path_wanted:
             self._path_pub.publish(self._path(stamp))
 
@@ -255,6 +266,13 @@ class ControlRoomViz:
                 -0.08,
                 _euler_to_quat(gimbal_roll, -tilt, -pan),
             )
+        )
+        # Gazebo's LRF scan is stamped in `lens_link`, which m4e_camera/model.sdf
+        # fixes rigidly to the gimbal.  Publishing the link lets RViz's
+        # LaserScan display resolve its transform instead of dropping every
+        # scan with "frame 'lens_link'".
+        self._tf.sendTransform(
+            self._transform(stamp, "gimbal_link", "lens_link", 0.0, 0.0, 0.0)
         )
 
     # ── marker helpers ───────────────────────────────────────────────────────
@@ -504,12 +522,12 @@ class ControlRoomViz:
         subs, pubs = self._bridge.endpoint_counts()
         flight = self._state.flight()
 
-        if report.manifold is ManifoldState.CONNECTED:
-            verdict, rgb = "MANIFOLD CONNECTED", GREEN
-        elif report.manifold is ManifoldState.MOCK:
-            verdict, rgb = "SYNTHETIC / STAND-IN MANIFOLD", YELLOW
+        if report.surface is SurfaceState.OURS:
+            verdict, rgb = "WRAPPER SURFACE: OURS", GREEN
+        elif report.surface is SurfaceState.FOREIGN:
+            verdict, rgb = "FOREIGN PUBLISHER ON WRAPPER SURFACE", RED
         else:
-            verdict, rgb = "SEARCHING FOR MANIFOLD", RED
+            verdict, rgb = "WAITING FOR /wrapper ENDPOINTS", YELLOW
 
         array.markers.append(
             self._text(stamp, frame, "status", 0, 0.0, 2.0 * ROW, verdict, rgb, HEAD * 1.3)
@@ -525,7 +543,7 @@ class ControlRoomViz:
                 f"   {flight.get('px4_clock', '-')}",
                 WHITE if report.profiles_ok else YELLOW,
             ),
-            (f"remote nodes: {', '.join(report.remote_nodes) or '-'}", WHITE),
+            (f"foreign nodes: {', '.join(report.foreign_nodes) or '-'}", WHITE),
         ]
         if provision is not None:
             lines.append((f"provisioning: {provision.describe()}", CYAN))
@@ -565,6 +583,127 @@ class ControlRoomViz:
                     base_y - (index + 1) * ROW * 0.8,
                     f"{event.clock}  {event.route}  {event.code}{suffix}",
                     LEVEL_COLOUR.get(event.level, WHITE), TEXT * 0.9,
+                )
+            )
+        return array
+
+    # ── the control overlay ─────────────────────────────────────────────────
+
+    def _control_markers(self, stamp) -> MarkerArray:
+        """
+        Render every wrapper setpoint route that recently drove PX4.
+
+        Each control converter records its PX4-frame result in
+        shared["control_cmds"][route].  Drawing them in `map` shows which
+        route is active, the exact NED command, the target or velocity vector
+        from the current vehicle position, and (for position setpoints) the
+        absolute yaw as an ENU heading arrow.  A velocity vector is drawn as
+        the displacement it would produce in one second, so its length and
+        direction are directly comparable with the aircraft's actual motion.
+        """
+        array = MarkerArray()
+        shared = self._bridge.shared
+        cmds = shared.get("control_cmds") or {}
+        if not cmds:
+            return array
+
+        now = time.time()
+        latest = shared.get("control_cmd") or {}
+        actual_ned = shared.get("ned") or (0.0, 0.0, 0.0)
+        order = {route.key: index for index, route in enumerate(self._bridge.routes)}
+        entries = sorted(
+            cmds.items(), key=lambda item: (order.get(item[0], 10 ** 6), item[0])
+        )
+        fresh_for = max(3.0, 2.0 / max(1.0, float(self._settings.viz_hz)))
+        visible = 0
+        for route_key, record in entries:
+            age = now - float(record.get("t", 0.0))
+            if age > fresh_for:
+                continue
+            start = _ned_to_enu(record.get("actual_ned") or actual_ned)
+            kind = record.get("kind", "velocity")
+            vel = record.get("velocity_ned")
+            pos = record.get("position_ned")
+            yaw = record.get("yaw")
+            yawspeed = record.get("yawspeed")
+            base = visible * 20
+            visible += 1
+            z = start[2] + 2.4 + visible * 0.42
+            is_latest = record is latest or record.get("t") == latest.get("t")
+            colour = RED if is_latest else YELLOW
+            stale = age > 1.5
+            if stale:
+                colour = GREY
+
+            array.markers.append(
+                self._text(
+                    stamp, "map", "control", base, start[0] + 0.8, start[1],
+                    f"CONTROL  {route_key}  [{kind}]"
+                    + (f"  (last {age:.1f}s ago)" if stale else ""),
+                    colour, 0.40, z=z,
+                )
+            )
+
+            details: List[str] = []
+            if kind == "velocity" and vel is not None:
+                delta = _ned_to_enu(vel)
+                end = tuple(a + b for a, b in zip(start, delta))
+                speed = math.sqrt(sum(v * v for v in vel))
+                array.markers.append(
+                    self._arrow(stamp, "map", "control", base + 1, start, end, colour, 0.12)
+                )
+                details.append(
+                    f"v NED N {vel[0]:+.2f}  E {vel[1]:+.2f}  D {vel[2]:+.2f}"
+                    f"  ({speed:.2f} m/s)"
+                )
+                if yawspeed is not None:
+                    details.append(f"yawrate {math.degrees(yawspeed):+.1f} deg/s")
+                if yaw is not None:
+                    details.append(f"yaw {math.degrees(yaw):+.1f} deg")
+                details.append(
+                    f"actual -> commanded ({delta[0]:+.2f}, {delta[1]:+.2f}, {delta[2]:+.2f}) m"
+                )
+            elif kind == "position" and pos is not None:
+                target = _ned_to_enu(pos)
+                delta = tuple(t - a for t, a in zip(target, start))
+                distance = math.sqrt(sum(d * d for d in delta))
+                array.markers.append(
+                    self._arrow(stamp, "map", "control", base + 1, start, target, colour, 0.10)
+                )
+                target_marker = self._base(stamp, "map", "control", base + 2, Marker.SPHERE)
+                target_marker.pose.position = Point(
+                    x=target[0], y=target[1], z=target[2]
+                )
+                target_marker.scale.x = target_marker.scale.y = target_marker.scale.z = 0.35
+                target_marker.color = _colour(CYAN if not stale else GREY, 0.9)
+                array.markers.append(target_marker)
+                details.append(
+                    f"target NED N {pos[0]:+.2f}  E {pos[1]:+.2f}  D {pos[2]:+.2f}"
+                )
+                details.append(
+                    f"actual -> target {distance:.2f} m"
+                    f"  (dE {delta[0]:+.2f} dN {delta[1]:+.2f} dU {delta[2]:+.2f})"
+                )
+                if yaw is not None:
+                    details.append(f"yaw {math.degrees(yaw):+.1f} deg")
+                    tip = (
+                        target[0] + 1.2 * math.sin(yaw),
+                        target[1] + 1.2 * math.cos(yaw),
+                        target[2],
+                    )
+                    array.markers.append(
+                        self._arrow(
+                            stamp, "map", "control", base + 3, target, tip,
+                            CYAN if not stale else GREY, 0.06,
+                        )
+                    )
+            else:
+                continue
+
+            array.markers.append(
+                self._text(
+                    stamp, "map", "control", base + 4, start[0] + 0.8, start[1],
+                    "  ".join(details), WHITE if not stale else GREY, 0.30, z=z - 0.30,
                 )
             )
         return array

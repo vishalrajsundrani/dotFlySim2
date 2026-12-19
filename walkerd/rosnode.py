@@ -93,6 +93,7 @@ class RosWatcher:
         self.last_height = 0.0
         self.last_armed = False
         self.last_mode = ""
+        self.last_battery: float | None = None
 
     # ── lifecycle ────────────────────────────────────────────────────────────
 
@@ -188,6 +189,28 @@ class RosWatcher:
 
                 for topic in ([topics] if isinstance(topics, str) else topics):
                     self._node.create_subscription(cls, topic, cb, self._qos(qos))
+
+            # Battery for the RViz panel. This is a best-effort side
+            # subscription (not a WATCH row): it must not add a dashboard link
+            # or gate startup readiness, and a missing battery is normal while
+            # the bridge is down. index2 is the live pack topic on this
+            # single-battery M4E simulation.
+            try:
+                from psdk_interfaces.msg import SingleBatteryInfo
+
+                def on_battery(msg):
+                    pct = float(getattr(msg, "capacity_percentage", -1.0))
+                    with self._lock:
+                        self.last_battery = pct if pct >= 0.0 else None
+
+                self._node.create_subscription(
+                    SingleBatteryInfo,
+                    "/wrapper/psdk_ros2/single_battery_index2",
+                    on_battery,
+                    self._qos("sensor"),
+                )
+            except Exception:
+                pass
 
             while not self._stop.is_set():
                 rclpy.spin_once(self._node, timeout_sec=0.1)

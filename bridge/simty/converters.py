@@ -306,6 +306,7 @@ def joy_to_trajectory_setpoint(joy: Joy, ctx: ConversionContext):
         msg.velocity[2],
         msg.yawspeed,
     )
+    _record_control(ctx, msg, "velocity")
     return msg
 
 
@@ -394,6 +395,48 @@ def _new_setpoint(ctx: ConversionContext):
     return msg
 
 
+def _record_control(ctx: ConversionContext, msg, kind: str) -> None:
+    """
+    Remember the PX4-frame command each setpoint route emitted, for RViz.
+
+    Every route that writes /fmu/in/trajectory_setpoint records its own entry,
+    keyed by route key, so the control overlay can show which wrapper setpoint
+    is actually flying the aircraft rather than guessing from the RC channel
+    alone.  Values are already converted to PX4 NED (position/velocity and
+    yaw/yawspeed), which is what the vehicle is executing.
+
+    Conversions run on the executor thread; a plain dict update is enough here
+    because viz.publish only reads the last complete record per route.
+    """
+    record = {
+        "route": ctx.route,
+        "kind": kind,
+        "frame": "NED",
+        "t": time.time(),
+        "actual_ned": ctx.shared.get("ned"),
+        "velocity_ned": None,
+        "position_ned": None,
+        "yaw": None,
+        "yawspeed": None,
+    }
+    if kind == "position":
+        pos = tuple(float(v) for v in msg.position)
+        if all(_finite(v) for v in pos):
+            record["position_ned"] = pos
+        if _finite(msg.yaw):
+            record["yaw"] = float(msg.yaw)
+    else:
+        vel = tuple(float(v) for v in msg.velocity)
+        if all(_finite(v) for v in vel):
+            record["velocity_ned"] = vel
+        if _finite(msg.yawspeed):
+            record["yawspeed"] = float(msg.yawspeed)
+        if _finite(msg.yaw):
+            record["yaw"] = float(msg.yaw)
+    ctx.shared.setdefault("control_cmds", {})[ctx.route] = record
+    ctx.shared["control_cmd"] = record
+
+
 def psdk_position_yaw_to_setpoint(joy: Joy, ctx: ConversionContext):
     """
     flight_control_setpoint_ENUposition_yaw -> PX4 TrajectorySetpoint (position).
@@ -444,6 +487,7 @@ def psdk_position_yaw_to_setpoint(joy: Joy, ctx: ConversionContext):
         -height_up,
     ]
     msg.yaw = _setpoint_yaw_rad(yaw_deg, ctx)
+    _record_control(ctx, msg, "position")
     return msg
 
 
@@ -483,6 +527,7 @@ def psdk_enu_velocity_to_setpoint(joy: Joy, ctx: ConversionContext):
     msg = _new_setpoint(ctx)
     msg.velocity = [v_north, v_east, -v_up]   # ENU -> NED
     msg.yawspeed = _setpoint_yaw_rate_rad(yaw_rate_deg, ctx)
+    _record_control(ctx, msg, "velocity")
     return msg
 
 
@@ -541,6 +586,7 @@ def psdk_flu_velocity_to_setpoint(joy: Joy, ctx: ConversionContext):
         -v_up,
     ]
     msg.yawspeed = _setpoint_yaw_rate_rad(yaw_rate_deg, ctx)
+    _record_control(ctx, msg, "velocity")
     return msg
 
 

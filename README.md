@@ -7,6 +7,10 @@ a PX4 + Gazebo simulation comes up inside Docker presenting the **full DJI PSDK
 ROS 2 interface**. A C++ mission written against that interface flies the
 simulation today and a real Matrice 4E tomorrow, unchanged.
 
+
+![Alt text description](logo.png)
+
+
 ```
 ┌ dotFlySim2 · walker ───────────────────────────────────────────────────────┐
 │  WORLD     powerline                                          ⨯ sim up     │
@@ -454,17 +458,28 @@ re-measuring with `tools/gz_cpu.sh`.
 | two fisheyes | 99.8% |
 | four cameras | 103.0% |
 
-### 6.6 RViz is a camera switch too
+### 6.6 RViz: flight, cameras and diagnostics
 
-`config/rviz/cameras.rviz` carries one Image display per camera, all disabled.
-Enabling a display subscribes, and subscribing is what makes the lens render —
-so ticking a box turns that camera on and unticking it gives the GPU time
-back.
+RViz opens from walker with `v` using `config/rviz/flight.rviz` (vehicle, TF,
+trail, LRF and commanded-setpoint overlays; its camera group starts disabled).
+Two more configs answer the other questions:
+
+- `config/rviz/cameras.rviz` carries one Image display per camera, all
+  disabled. Enabling a display subscribes, and subscribing is what makes the
+  lens render — ticking a box turns that camera on; unticking it gives the GPU
+  time back.
+- `config/rviz/control_room.rviz` shows the bridge status board, flow board,
+  service board and conversion journal in the 3D scene, with a saved view for
+  each board.
 
 > Every image display must be **Best Effort**. Image streams are
 > `SensorDataQoS`; a reliable subscriber never matches them and shows an empty
 > panel *with no error at all*. This is the single most common "the cameras are
 > broken" report, and the cameras are fine.
+
+**[RVIZ_GUIDE.md](RVIZ_GUIDE.md)** covers starting each config, every display,
+the control overlay, the Walker panel and its buttons, generating
+`cameras.rviz`, and RViz troubleshooting.
 
 ### 6.7 If you are modelling the cameras
 
@@ -626,6 +641,8 @@ resized from the world file.
 | No Gazebo window | `DISPLAY` unset or not answering | `./walker doctor` reports it; `xhost +local:` on the host |
 | Gazebo software-renders, everything crawls | no `/dev/dri/renderD128` | keep cameras off; `doctor` warns about this |
 | RViz shows an empty image panel, no error | the display is Reliable; image streams are Best Effort | set **Reliability = Best Effort**, or use `cameras.rviz` |
+| RViz cannot load `walker_rviz_panel/WalkerPanel` | the panel plugin is not built in this workspace | inside the container: `source /opt/ros/jazzy/setup.bash && cd /home/developer/ws && colcon build --packages-select walker_rviz_panel` |
+| RViz markers show `No transform from [base_link]` | the bridge is stopped or has not ticked yet | start `b`; see [RVIZ_GUIDE.md](RVIZ_GUIDE.md) |
 | `Package 'x' not found` right after it compiled | a shell that sourced the overlay before the package existed | units source at spawn, so this should not happen; `./walker up --restart-walkerd` |
 | A mission takes off then never steers | the bridge is not running | press `b`. The bridge is ready for missions the moment it is up — there is no mode to set |
 | `perception_stereo_left_stream` / `..._right_stream` is absent or silent | no direction is rendering, or `start_perception` was never called for one | enable the direction row (both lenses) on `c`. Walker asks `start_perception` for it automatically and retries while Gazebo discovers the pair; if it still refuses, the `cameras` log names the lens topics that are not rendering |
@@ -669,12 +686,14 @@ models/  worlds/        content, scanned every start
 projects/               C++ missions
 ws/build/ ws/install/   the colcon workspace, mounted into the container
 config/                 dds.xml, rviz configs, perception_calib.yaml
+RVIZ_GUIDE.md           how to use the three RViz configs and the Walker panel
 tools/                  the composer, the surface checker, the powerline generator
 reports/                audits, calibration records and the reference papers
 ```
 
 - [CPP_DESIGN.md](CPP_DESIGN.md) — writing a mission that also flies real hardware
 - [ROS2_ARCHITECTURE.md](ROS2_ARCHITECTURE.md) — the node graph, every topic and service
+- [RVIZ_GUIDE.md](RVIZ_GUIDE.md) — the RViz flight, camera and control-room configs
 - [VERSION2_PLAN.md](VERSION2_PLAN.md) — the original plan and why each decision
   was made. A record, not a description of the code as it stands.
 

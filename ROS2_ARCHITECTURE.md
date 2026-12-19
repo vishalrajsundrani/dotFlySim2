@@ -375,10 +375,29 @@ replay a sortie's setpoints but never the `takeoff` that started it.
 
 ## 7. Frames and conventions
 
-| frame | meaning |
-|---|---|
-| `psdk_base_link` | the aircraft body. **FLU**: x forward, y left, z up |
-| `psdk_map_enu` | the local ground frame. **ENU**: x east, y north, z up |
+| frame | parent | meaning |
+|---|---|---|
+| `map` | — | fixed world frame from the bridge's position estimate. **ENU**: x east, y north, z up |
+| `base_link` | `map` | the aircraft body. **FLU**: x forward, y left, z up. Pose is broadcast from PX4 position/attitude by the bridge |
+| `gimbal_link` | `base_link` | the gimbal command frame, oriented by the latest pan/roll/tilt command |
+| `lens_link` | `gimbal_link` | the camera/LRF frame; Gazebo stamps the raw LRF `LaserScan` with it |
+| `simty_flow_board` | `map` | flow-board MarkerArray frame (fixed offset east of the vehicle) |
+| `simty_service_board` | `map` | service-board MarkerArray frame |
+| `simty_status_board` | `map` | status-board MarkerArray frame |
+
+The bridge broadcasts `map -> base_link -> gimbal_link -> lens_link` and the
+three board frames on every RViz tick while `viz_enabled` is on, even when no
+marker topic has a subscriber, so an RViz window opened later resolves all
+frames at once. The old `psdk_base_link` / `psdk_map_enu` names are gone; RViz
+configs use `map` as the Fixed Frame.
+
+The visualization topics are `/simty/viz/{flow,services,status,vehicle,control}`
+(`visualization_msgs/MarkerArray`) and `/simty/viz/path` (`nav_msgs/Path`).
+Marker and path publishes are subscriber-gated; `/simty/viz/control` overlays
+the last command from every wrapper setpoint route. Machine-readable state is
+also on `/simty/diagnostics` (`diagnostic_msgs/DiagnosticArray`) and
+`/simty/conversion_events` (`std_msgs/String` JSON). See
+[RVIZ_GUIDE.md](RVIZ_GUIDE.md) for the three RViz configs.
 
 PX4 works in **NED** (x north, y east, z **down**) and **FRD** for the body.
 The bridge converts on every route, which is where a great many sign errors

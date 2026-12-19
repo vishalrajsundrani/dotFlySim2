@@ -324,19 +324,28 @@ class Daemon:
         belongs in walker, not in a dock inside RViz.
         """
         rates = self.watch.rates()
+        status_hz = float(rates.get("w_status", 0.0))
         units = {n: u.state for n, u in self.units.items()}
+        guard_locked = bool(self.guard.locked)
+        battery = self.watch.last_battery
         return {
             "t": time.time(),
             "drone": self.selection.get("drone", "?"),
             "world": self.selection.get("world", "?"),
             "cameras": self.selection.get("cameras", "none"),
+            "cameras_on": len(self.enabled_cameras),
             "units": units,
             "flight_lock": constraints.flight_lock_holder(self.running()) or "",
-            "guard_locked": self.guard.locked,
-            "telemetry": round(rates.get("w_status", 0.0), 1),
+            "guard_locked": guard_locked,
+            "guard": "locked" if guard_locked else "open",
+            "telemetry": round(status_hz, 1),
+            # Fresh means the wrapper flight_status topic is actually being
+            # received, not merely that a cached last mode exists.
+            "fresh": bool(status_hz > 0.2),
             "height": round(self.watch.last_height, 2),
-            "armed": self.watch.last_armed,
+            "armed": bool(self.watch.last_armed),
             "mode": self.watch.last_mode,
+            "battery": None if battery is None else round(float(battery), 1),
         }
 
     def on_panel_command(self, verb: str) -> None:

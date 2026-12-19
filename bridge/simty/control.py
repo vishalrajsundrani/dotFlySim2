@@ -659,12 +659,12 @@ class BridgeControl:
             + "\t".join(
                 _clean(value)
                 for value in (
-                    report.manifold.value,
+                    report.surface.value,
                     report.rmw,
                     report.domain,
                     report.multicast_port,
                     _flag(report.profiles_ok),
-                    ", ".join(report.remote_nodes),
+                    ", ".join(report.foreign_nodes),
                     subs,
                     pubs,
                     flight.get("px4_clock", "-"),

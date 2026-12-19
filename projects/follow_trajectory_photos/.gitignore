@@ -1,0 +1,5 @@
+# Flight recordings, photos and analysis output are data, not source.
+records/*
+!records/.gitkeep
+photos/*
+!photos/.gitkeep
